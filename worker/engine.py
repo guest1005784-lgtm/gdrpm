@@ -54,19 +54,26 @@ def matching_schedule_rule(cfg: dict, dt: datetime | None = None):
     dt = dt or now_kst()
     # Python weekday: Mon=0..Sun=6 -> JS/UI convention: Sun=0, Mon=1..Sat=6
     js_day = (dt.weekday() + 1) % 7
+    prev_day = (js_day - 1) % 7
     cur_min = dt.hour * 60 + dt.minute
 
     sched = cfg.get("scheduler") or {}
     for rule in sched.get("rules") or []:
         if not rule.get("enabled"):
             continue
-        days = [int(d) for d in (rule.get("days") or [])]
-        if js_day not in days:
-            continue
+        days = {int(d) for d in (rule.get("days") or [])}
         start_m = _hhmm_to_min(rule.get("start", "00:00"))
         end_m = _hhmm_to_min(rule.get("end", "00:00"))
-        if start_m <= cur_min < end_m:
-            return rule
+        if start_m == end_m:
+            if js_day in days:
+                return rule
+        elif start_m < end_m:
+            if js_day in days and start_m <= cur_min < end_m:
+                return rule
+        else:
+            # Overnight rule crossing midnight (e.g. 08:00 ~ 02:00)
+            if (js_day in days and cur_min >= start_m) or (prev_day in days and cur_min < end_m):
+                return rule
     return None
 
 
@@ -146,7 +153,7 @@ class WorkerEngine:
             return {"sent": 0, "failed": 0, "removed": 0}
 
         pwa_url = os.environ.get("PWA_URL", "https://guest1005784-lgtm.github.io/gdrpm/")
-        vapid_subject = os.environ.get("VAPID_SUBJECT", "mailto:admin@gdrpm.local")
+        vapid_subject = os.environ.get("VAPID_SUBJECT") or pwa_url
         payload = {"title": title, "body": body, "tag": tag, "url": pwa_url, "workNo": work_no}
         sent = 0
         failed = 0
