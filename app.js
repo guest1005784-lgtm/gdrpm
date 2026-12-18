@@ -40,6 +40,8 @@ const state = {
   selectedWorkNo: null,
   timeDelta: 20,
   lastRenderSig: '',
+  sentAlerts: new Map(), // assignId -> Set<thresholdMin>
+  activeAlerts: new Map(), // key(assignId-threshold) -> { workNo, workName, nick, endStr, threshold, remainMin }
 };
 
 const $ = (id) => document.getElementById(id);
@@ -74,6 +76,7 @@ const els = {
   cntWaiting: $('cnt-waiting'),
   cntIdle: $('cnt-idle'),
   cntOffline: $('cnt-offline'),
+  alertStack: $('alert-stack'),
   bayGrid: $('bay-grid'),
   emptyState: $('empty-state'),
   backdrop: $('sheet-backdrop'),
@@ -107,6 +110,15 @@ const els = {
   settingQuickAdd: $('setting-quick-add'),
   settingInstantAssign: $('setting-instant-assign'),
   settingSort: $('setting-sort'),
+  settingAlertPreset: $('setting-alert-preset'),
+  settingAlertSound: $('setting-alert-sound'),
+  pushStatus: $('push-status'),
+  settingWorkerUrl: $('setting-worker-url'),
+  settingWorkerToken: $('setting-worker-token'),
+  btnPushSubscribe: $('btn-push-subscribe'),
+  btnOpenWorker: $('btn-open-worker'),
+  settingVapidKey: $('setting-vapid-key'),
+  btnPushManual: $('btn-push-manual'),
   btnLogout: $('btn-logout'),
   toast: $('toast'),
   toastMsg: $('toast-msg'),
@@ -246,7 +258,11 @@ function showLoginView(message = '') {
   state.products = [];
   state.pendingOtp = null;
   state.lastRenderSig = '';
+  state.sentAlerts.clear();
+  state.activeAlerts.clear();
   els.bayGrid.innerHTML = '';
+  els.alertStack.innerHTML = '';
+  els.alertStack.classList.add('hidden');
 
   els.mainView.classList.add('hidden');
   els.loginView.classList.remove('hidden');
@@ -328,6 +344,7 @@ async function refreshMachines({ manual = false } = {}) {
     state.lastSyncedAt = new Date();
     renderCounts();
     renderBays();
+    checkInAppAlerts();
     setSyncStatus('', `갱신 ${formatNowClock(state.lastSyncedAt)}`);
   } catch (err) {
     if (!err.authExpired) {
@@ -526,6 +543,170 @@ function updateLiveTimers() {
       els.timeCurrentValue.textContent = formatCountdown(getRemainingSeconds(m));
     }
   }
+  checkInAppAlerts();
+}
+
+function playAlertChime() {
+  if (!state.prefs.alertSound) return;
+  haptic([100, 60, 100]);
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const notes = [880, 1174.66];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.14 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.3);
+    });
+    setTimeout(() => ctx.close().catch(() => {}), 700);
+  } catch {
+    // Ignore autoplay restrictions before first user gesture
+  }
+}
+
+function getAlertThresholds() {
+  const preset = String(state.prefs.alertPreset || 'off');
+  if (preset === 'off') return [];
+  return preset
+    .split(',')
+    .map((x) => parseInt(x.trim(), 10))
+    .filter((n) => n > 0)
+    .sort((a, b) => b - a);
+}
+
+function checkInAppAlerts() {
+  const thresholds = getAlertThresholds();
+  if (!thresholds.length) {
+    if (state.activeAlerts.size) {
+      state.activeAlerts.clear();
+      renderAlertStack();
+    }
+    return;
+  }
+
+  const activeIds = new Set();
+  let changed = false;
+  let shouldChime = false;
+
+  for (const m of state.machines) {
+    if (!m.alive || Number(m.assignStatus) !== 2 || !m.assignId) continue;
+    const id = String(m.assignId);
+    activeIds.add(id);
+
+    const sec = getRemainingSeconds(m);
+    const remainMin = Math.ceil(sec / 60);
+    let sent = state.sentAlerts.get(id);
+    if (!sent) {
+      sent = new Set();
+      state.sentAlerts.set(id, sent);
+    }
+
+    // Reset if extended above threshold + 1 min
+    for (const prev of [...sent]) {
+      if (remainMin > prev + 1) {
+        sent.delete(prev);
+        if (state.activeAlerts.delete(`${id}-${prev}`)) changed = true;
+      }
+    }
+
+    for (const t of thresholds) {
+      if (sec > 0 && remainMin <= t && !sent.has(t)) {
+        sent.add(t);
+        state.activeAlerts.set(`${id}-${t}`, {
+          key: `${id}-${t}`,
+          assignId: id,
+          workNo: Number(m.workNo),
+          workName: String(m.workName || m.workNo),
+          nick: maskNickname(m.userNickName),
+          endStr: formatClock(m.expEndDate),
+          threshold: t,
+          remainMin,
+        });
+        changed = true;
+        shouldChime = true;
+        break;
+      }
+    }
+  }
+
+  for (const id of [...state.sentAlerts.keys()]) {
+    if (!activeIds.has(id)) state.sentAlerts.delete(id);
+  }
+  for (const [key, item] of [...state.activeAlerts.entries()]) {
+    if (!activeIds.has(item.assignId)) {
+      state.activeAlerts.delete(key);
+      changed = true;
+    }
+  }
+
+  if (changed) renderAlertStack();
+  if (shouldChime) playAlertChime();
+}
+
+function renderAlertStack() {
+  const items = [...state.activeAlerts.values()];
+  if (!items.length) {
+    els.alertStack.innerHTML = '';
+    els.alertStack.classList.add('hidden');
+    return;
+  }
+  const quickAdd = Number(state.prefs.quickAddMinutes) || 15;
+  els.alertStack.classList.remove('hidden');
+  els.alertStack.innerHTML = items
+    .map(
+      (a) => `
+      <div class="alert-card ${a.threshold <= 3 ? 'urgent' : ''}" data-alert-key="${escapeHtml(a.key)}">
+        <div class="alert-info" data-act="open-time" data-work="${a.workNo}">
+          <div class="alert-title"><span class="alert-dot"></span>${escapeHtml(a.workName)}번 타석 · ${a.remainMin}분 남음</div>
+          <div class="alert-sub">${escapeHtml(a.nick)}${a.endStr ? ` · ${a.endStr} 종료` : ''}</div>
+        </div>
+        <div class="alert-btns">
+          <button type="button" class="alert-btn-add" data-alert-add="${a.workNo}" data-alert-dismiss="${escapeHtml(a.key)}">+${quickAdd}분</button>
+          <button type="button" class="alert-btn-x" data-alert-dismiss="${escapeHtml(a.key)}" aria-label="알림 닫기">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replaceAll('-', '+').replaceAll('_', '/');
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+
+async function createPushSubscription(vapidPublicKey) {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    throw new Error('이 브라우저에서는 웹 푸시를 지원하지 않습니다. (아이폰은 홈 화면에 추가 필요)');
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') {
+    throw new Error('알림 권한이 거부되었습니다. 기기 설정에서 허용해 주세요.');
+  }
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (sub) await sub.unsubscribe();
+  sub = await reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(vapidPublicKey.trim()),
+  });
+  return sub.toJSON();
 }
 
 /* ---------- Sheets ---------- */
@@ -682,6 +863,12 @@ function openSettingsSheet() {
   els.settingQuickAdd.value = String(state.prefs.quickAddMinutes || 15);
   els.settingInstantAssign.checked = Boolean(state.prefs.instantAssign);
   els.settingSort.value = `${state.prefs.orderField}-${state.prefs.orderType}`;
+  els.settingAlertPreset.value = state.prefs.alertPreset || '10';
+  els.settingAlertSound.checked = Boolean(state.prefs.alertSound);
+  els.settingWorkerUrl.value = state.prefs.workerUrl || '';
+  els.settingWorkerToken.value = state.prefs.workerToken || '';
+  els.settingVapidKey.value = state.prefs.manualVapidKey || '';
+  els.btnOpenWorker.classList.toggle('hidden', !state.prefs.workerUrl);
   openSheet(els.sheetSettings);
 }
 
@@ -842,7 +1029,11 @@ function bindEvents() {
   els.otpBack.addEventListener('click', () => {
     state.pendingOtp = null;
   state.lastRenderSig = '';
+  state.sentAlerts.clear();
+  state.activeAlerts.clear();
   els.bayGrid.innerHTML = '';
+  els.alertStack.innerHTML = '';
+  els.alertStack.classList.add('hidden');
     els.otpForm.classList.add('hidden');
     els.loginForm.classList.remove('hidden');
   });
@@ -988,10 +1179,115 @@ function bindEvents() {
     state.prefs = savePrefs({ instantAssign: els.settingInstantAssign.checked });
   });
 
+  els.alertStack.addEventListener('click', (e) => {
+    const addBtn = e.target.closest('[data-alert-add]');
+    if (addBtn) {
+      const workNo = Number(addBtn.dataset.alertAdd);
+      const key = addBtn.dataset.alertDismiss;
+      state.activeAlerts.delete(key);
+      renderAlertStack();
+      runAddTime(workNo, Number(state.prefs.quickAddMinutes) || 15, { allowUndo: true });
+      return;
+    }
+    const dis = e.target.closest('[data-alert-dismiss]');
+    if (dis) {
+      state.activeAlerts.delete(dis.dataset.alertDismiss);
+      renderAlertStack();
+      return;
+    }
+    const open = e.target.closest('[data-act="open-time"]');
+    if (open) openTimeSheet(Number(open.dataset.work));
+  });
+
   els.settingSort.addEventListener('change', () => {
     const [field, type] = els.settingSort.value.split('-').map(Number);
     state.prefs = savePrefs({ orderField: field, orderType: type });
     refreshMachines({ manual: true });
+  });
+
+  els.settingAlertPreset.addEventListener('change', () => {
+    state.prefs = savePrefs({ alertPreset: els.settingAlertPreset.value });
+    checkInAppAlerts();
+  });
+
+  els.settingAlertSound.addEventListener('change', () => {
+    state.prefs = savePrefs({ alertSound: els.settingAlertSound.checked });
+    if (state.prefs.alertSound) playAlertChime();
+  });
+
+  els.settingWorkerUrl.addEventListener('change', () => {
+    const clean = els.settingWorkerUrl.value.trim().replace(/\/+$/, '');
+    state.prefs = savePrefs({ workerUrl: clean });
+    els.btnOpenWorker.classList.toggle('hidden', !clean);
+  });
+
+  els.settingWorkerToken.addEventListener('change', () => {
+    state.prefs = savePrefs({ workerToken: els.settingWorkerToken.value.trim() });
+  });
+
+  els.settingVapidKey.addEventListener('change', () => {
+    state.prefs = savePrefs({ manualVapidKey: els.settingVapidKey.value.trim() });
+  });
+
+  els.btnOpenWorker.addEventListener('click', () => {
+    if (state.prefs.workerUrl) window.open(state.prefs.workerUrl, '_blank', 'noopener');
+  });
+
+  els.btnPushSubscribe.addEventListener('click', async () => {
+    const baseUrl = els.settingWorkerUrl.value.trim().replace(/\/+$/, '');
+    const token = els.settingWorkerToken.value.trim();
+    if (!baseUrl) {
+      showToast('워커 서버 주소를 먼저 입력해 주세요.', { type: 'error' });
+      return;
+    }
+    state.prefs = savePrefs({ workerUrl: baseUrl, workerToken: token });
+    els.btnPushSubscribe.disabled = true;
+    els.btnPushSubscribe.textContent = '등록 중...';
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['X-Admin-Token'] = token;
+      const keyRes = await fetch(`${baseUrl}/api/vapid-public-key`, { headers });
+      const keyJson = await keyRes.json().catch(() => ({}));
+      if (!keyRes.ok || !keyJson.publicKey) {
+        throw new Error(keyJson.error || `워커 연결 실패 (HTTP ${keyRes.status})`);
+      }
+      const subJson = await createPushSubscription(keyJson.publicKey);
+      const subRes = await fetch(`${baseUrl}/api/subscribe`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(subJson),
+      });
+      const subData = await subRes.json().catch(() => ({}));
+      if (!subRes.ok) throw new Error(subData.error || '구독 등록 실패');
+      els.pushStatus.textContent = `등록 완료 (총 ${subData.subscriptionsCount || 1}대)`;
+      showToast('이 기기가 푸시 알림에 등록되었습니다.');
+    } catch (err) {
+      showToast(err.message || '푸시 등록 실패', { type: 'error' });
+    } finally {
+      els.btnPushSubscribe.disabled = false;
+      els.btnPushSubscribe.textContent = '이 기기 푸시 등록';
+    }
+  });
+
+  els.btnPushManual.addEventListener('click', async () => {
+    const vapidKey = els.settingVapidKey.value.trim();
+    if (!vapidKey) {
+      showToast('VAPID 공개키를 먼저 붙여넣어 주세요.', { type: 'error' });
+      return;
+    }
+    state.prefs = savePrefs({ manualVapidKey: vapidKey });
+    els.btnPushManual.disabled = true;
+    try {
+      const subJson = await createPushSubscription(vapidKey);
+      const text = JSON.stringify(subJson);
+      await navigator.clipboard.writeText(text);
+      els.pushStatus.textContent = '구독 JSON이 클립보드에 복사됨';
+      showToast('복사 완료! Termux 워커 UI에 붙여넣으세요.');
+    } catch (err) {
+      showToast(err.message || '구독 생성 실패', { type: 'error' });
+    } finally {
+      els.btnPushManual.disabled = false;
+    }
   });
 
   els.btnLogout.addEventListener('click', async () => {

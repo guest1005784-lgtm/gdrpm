@@ -473,6 +473,93 @@ button:disabled {
   color: rgba(9, 9, 11, 0.6);
 }
 
+/* ---------- In-App Alert Banner ---------- */
+.alert-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.alert-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: var(--surface-raised);
+  border: 1px solid rgba(255, 159, 10, 0.36);
+  animation: fadeIn 180ms ease-out;
+}
+
+.alert-card.urgent {
+  border-color: rgba(255, 69, 58, 0.45);
+}
+
+.alert-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.alert-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.alert-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sig-amber);
+  flex-shrink: 0;
+}
+
+.alert-card.urgent .alert-dot {
+  background: var(--sig-red);
+}
+
+.alert-sub {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alert-btns {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.alert-btn-add {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.alert-btn-x {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--control);
+  color: var(--ink-secondary);
+}
+
 /* ---------- Bay Grid ---------- */
 .content {
   padding: 12px 14px calc(36px + var(--safe-bottom));
@@ -1140,6 +1227,59 @@ button:disabled {
   font-size: 13px;
   font-weight: 500;
   outline: none;
+}
+
+.setting-block {
+  padding-top: 2px;
+}
+
+.push-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.text-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-control);
+  background: var(--surface-recessed);
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+  outline: none;
+}
+
+.text-input::placeholder {
+  color: var(--ink-dim);
+}
+
+.text-input:focus {
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.push-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.manual-push {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.manual-push summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.manual-push-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
 }
 
 /* Switch */

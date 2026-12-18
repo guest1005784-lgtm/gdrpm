@@ -146,6 +146,7 @@
       </header>
 
       <main class="content">
+        <div id="alert-stack" class="alert-stack hidden" role="status" aria-live="assertive"></div>
         <div id="bay-grid" class="bay-grid cols-2" aria-live="polite"></div>
         <div id="empty-state" class="empty-state hidden">해당 상태의 타석이 없습니다.</div>
       </main>
@@ -302,6 +303,52 @@
             <option value="2-1">남은 시간 적은순</option>
             <option value="2-2">남은 시간 많은순</option>
           </select>
+        </div>
+
+        <div class="setting-item">
+          <label class="setting-label" for="setting-alert-preset">
+            <strong>인앱 종료 임박 알림</strong>
+            <span>앱이 열려 있을 때 상단 팝업 표시</span>
+          </label>
+          <select id="setting-alert-preset" class="select">
+            <option value="off">끄기</option>
+            <option value="10">10분 전</option>
+            <option value="5">5분 전</option>
+            <option value="10,3">10분·3분 전</option>
+          </select>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-label">
+            <strong>알림음 · 진동</strong>
+            <span>인앱 알림 시 소리/진동 재생</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setting-alert-sound" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-block">
+          <div class="setting-label" style="margin-bottom:8px">
+            <strong>백그라운드 웹 푸시 (Termux)</strong>
+            <span id="push-status">앱이 꺼져 있어도 Termux 워커에서 알림을 받습니다</span>
+          </div>
+          <div class="push-fields">
+            <input id="setting-worker-url" type="url" class="text-input" placeholder="워커 주소 (예: https://...)" autocomplete="off" />
+            <input id="setting-worker-token" type="password" class="text-input" placeholder="관리자 토큰 (선택)" autocomplete="off" />
+          </div>
+          <div class="push-actions">
+            <button type="button" id="btn-push-subscribe" class="btn btn-primary" style="flex:1;height:40px;font-size:13.5px">이 기기 푸시 등록</button>
+            <button type="button" id="btn-open-worker" class="btn btn-secondary hidden" style="height:40px;font-size:13px">스케줄러 ↗</button>
+          </div>
+          <details class="manual-push">
+            <summary>터널 없이 수동 등록 (VAPID 키)</summary>
+            <div class="manual-push-body">
+              <input id="setting-vapid-key" type="text" class="text-input" placeholder="Termux 워커의 VAPID 공개키 붙여넣기" autocomplete="off" />
+              <button type="button" id="btn-push-manual" class="btn btn-secondary btn-block" style="height:38px;font-size:13px">구독 JSON 생성 · 복사</button>
+            </div>
+          </details>
         </div>
       </div>
 

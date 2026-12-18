@@ -1,0 +1,367 @@
+UI_HTML = r"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <title>GDR 워커 설정</title>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <style>
+    :root {
+      --bg: #09090b; --surface: #131316; --raised: #1a1a1f; --ctrl: #222228;
+      --line: rgba(255,255,255,.07); --line-s: rgba(255,255,255,.14);
+      --ink: #f4f4f5; --ink2: #a1a1aa; --muted: #71717a; --dim: #52525b;
+      --green: #30d158; --amber: #ff9f0a; --red: #ff453a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { -webkit-font-smoothing: antialiased; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif; line-height: 1.45; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 18px 16px 48px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.025em; }
+    .sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .dot.err { background: var(--red); }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 12px; }
+    .card-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .card-h h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.015em; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .stat { background: #0e0e11; border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; }
+    .stat strong { display: block; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat span { font-size: 11px; color: var(--muted); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .row:last-child { border-bottom: none; padding-bottom: 0; }
+    .row:first-of-type { padding-top: 0; }
+    .lbl { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .lbl strong { font-size: 13.5px; font-weight: 600; }
+    .lbl span { font-size: 11.5px; color: var(--muted); word-break: keep-all; }
+    input[type="text"], input[type="password"], input[type="time"], input[type="number"], select, textarea {
+      background: #0e0e11; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13.5px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: rgba(255,255,255,.32); }
+    textarea { width: 100%; min-height: 76px; resize: vertical; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11.5px; }
+    .btn { height: 38px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform .1s, background-color .12s; }
+    .btn:active { transform: scale(.97); }
+    .btn-w { background: var(--ink); color: #09090b; }
+    .btn-g { background: var(--ctrl); color: var(--ink2); }
+    .btn-g:active { color: var(--ink); }
+    .btn-full { width: 100%; height: 44px; font-size: 14px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sw { position: relative; width: 44px; height: 24px; flex-shrink: 0; display: inline-block; }
+    .sw input { opacity: 0; width: 0; height: 0; }
+    .sw i { position: absolute; inset: 0; border-radius: 999px; background: var(--ctrl); border: 1px solid var(--line); transition: background .15s; }
+    .sw i::before { content: ""; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+    .sw input:checked + i { background: var(--ink); border-color: var(--ink); }
+    .sw input:checked + i::before { transform: translateX(20px); background: #09090b; }
+    .rule { background: #0e0e11; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 8px; }
+    .rule-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .days { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+    .day { width: 32px; height: 30px; border-radius: 8px; background: var(--ctrl); color: var(--muted); font-size: 12px; font-weight: 600; }
+    .day.on { background: var(--ink); color: #09090b; }
+    .times { display: flex; align-items: center; gap: 8px; }
+    .bays { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .bay-pill { height: 30px; padding: 0 10px; border-radius: 8px; background: var(--ctrl); color: var(--ink2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .bay-pill.ex { background: rgba(255,69,58,.15); color: #ff6961; text-decoration: line-through; }
+    .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; color: var(--ink2); word-break: break-all; background: #0e0e11; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+    .logs { max-height: 220px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11.5px; }
+    .log { padding: 5px 0; border-bottom: 1px solid var(--line); display: flex; gap: 8px; }
+    .log:last-child { border-bottom: none; }
+    .log .t { color: var(--dim); flex-shrink: 0; }
+    .log .lv { flex-shrink: 0; font-weight: 700; width: 44px; }
+    .lv.ERROR { color: var(--red); } .lv.ALERT { color: var(--amber); } .lv.SCHED { color: var(--green); } .lv.INFO { color: var(--ink2); }
+    .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #27272a; border: 1px solid var(--line-s); color: var(--ink); padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 500; display: none; z-index: 99; }
+    .toast.show { display: block; }
+    .auth-box { max-width: 340px; margin: 18vh auto 0; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="auth-view" class="auth-box hidden">
+      <h1>GDR 워커 인증</h1>
+      <p class="sub" style="margin-bottom:16px">Termux `.env`의 ADMIN_TOKEN을 입력하세요.</p>
+      <input id="token-input" type="password" placeholder="관리자 토큰" style="width:100%;height:44px;margin-bottom:10px" />
+      <button id="token-btn" class="btn btn-w btn-full">접속</button>
+    </div>
+
+    <div id="main-view" class="hidden">
+      <header>
+        <div>
+          <h1 id="title">GDR 워커</h1>
+          <div class="sub"><span id="dot" class="dot"></span><span id="meta">불러오는 중</span></div>
+        </div>
+        <button id="btn-reload" class="btn btn-g">새로고침</button>
+      </header>
+
+      <section class="card">
+        <div class="stats">
+          <div class="stat"><strong id="c-use">0</strong><span>사용중</span></div>
+          <div class="stat"><strong id="c-wait">0</strong><span>대기</span></div>
+          <div class="stat"><strong id="c-idle">0</strong><span>사용전</span></div>
+          <div class="stat"><strong id="c-off">0</strong><span>오프</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>종료 임박 알림 (웹 푸시)</h2>
+          <label class="sw"><input id="al-en" type="checkbox" /><i></i></label>
+        </div>
+        <div class="row">
+          <div class="lbl"><strong>알림 시점 (분)</strong><span>쉼표로 구분 (예: 10 또는 10,3)</span></div>
+          <input id="al-min" type="text" style="width:110px;text-align:right" />
+        </div>
+        <div class="row">
+          <div class="lbl"><strong>자동 배정 시 알림</strong><span>스케줄러가 배정하면 푸시</span></div>
+          <label class="sw"><input id="al-assign" type="checkbox" /><i></i></label>
+        </div>
+        <div class="row">
+          <div class="lbl"><strong>등록된 푸시 기기</strong><span id="sub-cnt">0대</span></div>
+          <button id="btn-test-push" class="btn btn-g">테스트 발송</button>
+        </div>
+        <div style="margin-top:12px">
+          <div class="lbl" style="margin-bottom:6px"><strong>VAPID 공개키</strong><span>PWA 수동 등록 시 복사</span></div>
+          <div style="display:flex;gap:6px">
+            <div id="vapid-key" class="mono" style="flex:1"></div>
+            <button id="btn-copy-vapid" class="btn btn-g" style="height:auto">복사</button>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <div class="lbl" style="margin-bottom:6px"><strong>구독 JSON 수동 등록</strong><span>터널 없이 PWA에서 복사한 JSON 붙여넣기</span></div>
+          <textarea id="sub-json" placeholder='{"endpoint":"...","keys":{...}}'></textarea>
+          <button id="btn-add-sub" class="btn btn-g" style="margin-top:6px">기기 등록</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>자동 배정 스케줄러</h2>
+          <label class="sw"><input id="sc-en" type="checkbox" /><i></i></label>
+        </div>
+        <div class="row">
+          <div class="lbl"><strong>감지 주기 (분)</strong><span>기본 10분</span></div>
+          <input id="sc-int" type="number" min="1" max="120" style="width:80px;text-align:right" />
+        </div>
+        <div class="row">
+          <div class="lbl"><strong>배정 상품</strong></div>
+          <select id="sc-prod" style="max-width:190px"></select>
+        </div>
+        <div style="margin-top:12px">
+          <div class="card-h" style="margin-bottom:8px">
+            <span style="font-size:13px;font-weight:600">요일 · 시간 규칙 (KST)</span>
+            <button id="btn-add-rule" class="btn btn-g" style="height:30px;padding:0 10px;font-size:12px">+ 규칙 추가</button>
+          </div>
+          <div id="rules"></div>
+        </div>
+        <div style="margin-top:10px">
+          <div class="lbl"><strong>제외 타석</strong><span>탭하면 자동 배정에서 제외(취소선)</span></div>
+          <div id="bays" class="bays"></div>
+        </div>
+        <div class="btn-row" style="margin-top:14px">
+          <button id="btn-save" class="btn btn-w" style="flex:1">설정 저장</button>
+          <button id="btn-dry" class="btn btn-g">대상 미리보기</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h2>최근 로그</h2><span id="last-run" style="font-size:11.5px;color:var(--muted)"></span></div>
+        <div id="logs" class="logs"></div>
+      </section>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const DAY_NAMES = ['일','월','화','수','목','금','토'];
+    const $ = (id) => document.getElementById(id);
+    let token = localStorage.getItem('gdrpm_worker_token') || '';
+    let data = null;
+    let rules = [];
+    let excluded = new Set();
+
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    async function api(path, opts = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (token) headers['X-Admin-Token'] = token;
+      const res = await fetch(path, { ...opts, headers });
+      if (res.status === 401) {
+        $('main-view').classList.add('hidden');
+        $('auth-view').classList.remove('hidden');
+        throw new Error('인증 필요');
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      return json;
+    }
+
+    function renderRules() {
+      $('rules').innerHTML = rules.map((r, i) => `
+        <div class="rule">
+          <div class="rule-top">
+            <input type="text" value="${r.label || ''}" data-rl="${i}" style="width:120px;height:30px;padding:0 8px;font-size:12.5px" placeholder="규칙 이름" />
+            <div style="display:flex;align-items:center;gap:8px">
+              <label class="sw"><input type="checkbox" ${r.enabled ? 'checked' : ''} data-re="${i}" /><i></i></label>
+              <button class="btn btn-g" data-rd="${i}" style="height:28px;padding:0 8px;font-size:11.5px;color:#ff6961">삭제</button>
+            </div>
+          </div>
+          <div class="days">
+            ${DAY_NAMES.map((dn, d) => `<button type="button" class="day ${(r.days||[]).includes(d)?'on':''}" data-rday="${i}-${d}">${dn}</button>`).join('')}
+          </div>
+          <div class="times">
+            <input type="time" value="${r.start || '09:00'}" data-rs="${i}" />
+            <span style="color:var(--muted)">~</span>
+            <input type="time" value="${r.end || '21:00'}" data-rn="${i}" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderBays() {
+      $('bays').innerHTML = (data.bays || []).map((b) => `
+        <button type="button" class="bay-pill ${excluded.has(b.workName)?'ex':''}" data-bay="${b.workName}">${b.workName}번</button>
+      `).join('') || '<span style="font-size:12px;color:var(--muted)">타석 정보 대기 중</span>';
+    }
+
+    async function load() {
+      try {
+        data = await api('/api/status');
+        $('auth-view').classList.add('hidden');
+        $('main-view').classList.remove('hidden');
+        $('title').textContent = data.rgnName ? `${data.rgnName} 워커` : 'GDR 워커';
+        $('dot').className = `dot ${data.lastError ? 'err' : ''}`;
+        $('meta').textContent = data.lastError ? data.lastError : `KST ${data.nowKst.slice(11)} · ${data.activeRule ? `규칙 활성(${data.activeRule})` : '스케줄 대기'}`;
+        $('c-use').textContent = data.counts.in_use;
+        $('c-wait').textContent = data.counts.waiting;
+        $('c-idle').textContent = data.counts.idle;
+        $('c-off').textContent = data.counts.offline;
+
+        const c = data.config;
+        $('al-en').checked = !!c.alerts.enabled;
+        $('al-min').value = (c.alerts.minutes || [10]).join(',');
+        $('al-assign').checked = !!c.alerts.notifyOnAssign;
+        $('sub-cnt').textContent = `${data.subscriptionsCount}대 등록됨`;
+        $('vapid-key').textContent = data.vapidPublicKey;
+
+        $('sc-en').checked = !!c.scheduler.enabled;
+        $('sc-int').value = c.scheduler.intervalMinutes || 10;
+        const prods = data.products || [];
+        $('sc-prod').innerHTML = prods.map((p) => `<option value="${p.shopProductDetailSeq}">${p.shopProductName}</option>`).join('') || '<option value="">상품 없음</option>';
+        if (c.scheduler.productSeq) $('sc-prod').value = String(c.scheduler.productSeq);
+        else {
+          const p60 = prods.find((p) => Number(p.trainingTime) === 60);
+          if (p60) $('sc-prod').value = String(p60.shopProductDetailSeq);
+        }
+
+        rules = JSON.parse(JSON.stringify(c.scheduler.rules || []));
+        excluded = new Set((c.scheduler.excludedBays || []).map(String));
+        renderRules();
+        renderBays();
+
+        $('last-run').textContent = data.lastSchedulerRun ? `최근 실행 ${data.lastSchedulerRun}` : '';
+        $('logs').innerHTML = (data.logs || []).map((l) => `<div class="log"><span class="t">${l.time}</span><span class="lv ${l.level}">${l.level}</span><span>${l.message}</span></div>`).join('') || '<span style="color:var(--muted)">로그 없음</span>';
+      } catch (e) {
+        if (e.message !== '인증 필요') toast(e.message);
+      }
+    }
+
+    $('token-btn').onclick = () => {
+      token = $('token-input').value.trim();
+      localStorage.setItem('gdrpm_worker_token', token);
+      load();
+    };
+    $('btn-reload').onclick = load;
+    $('btn-copy-vapid').onclick = async () => {
+      await navigator.clipboard.writeText($('vapid-key').textContent);
+      toast('VAPID 공개키 복사됨');
+    };
+    $('btn-add-sub').onclick = async () => {
+      try {
+        const sub = JSON.parse($('sub-json').value.trim());
+        await api('/api/subscribe', { method: 'POST', body: JSON.stringify(sub) });
+        $('sub-json').value = '';
+        toast('푸시 기기 등록 완료');
+        load();
+      } catch (e) { toast(e.message); }
+    };
+    $('btn-test-push').onclick = async () => {
+      try {
+        const r = await api('/api/test-push', { method: 'POST' });
+        toast(`테스트 발송: 성공 ${r.sent} / 실패 ${r.failed}`);
+      } catch (e) { toast(e.message); }
+    };
+    $('btn-add-rule').onclick = () => {
+      rules.push({ id: `r_${Date.now()}`, label: '새 규칙', enabled: true, days: [1,2,3,4,5], start: '09:00', end: '21:00' });
+      renderRules();
+    };
+    $('rules').onclick = (e) => {
+      const rd = e.target.closest('[data-rday]');
+      if (rd) {
+        const [i, d] = rd.dataset.rday.split('-').map(Number);
+        const set = new Set(rules[i].days || []);
+        set.has(d) ? set.delete(d) : set.add(d);
+        rules[i].days = [...set].sort();
+        renderRules();
+        return;
+      }
+      const del = e.target.closest('[data-rd]');
+      if (del) { rules.splice(Number(del.dataset.rd), 1); renderRules(); }
+    };
+    $('rules').onchange = (e) => {
+      const t = e.target;
+      if (t.dataset.rl !== undefined) rules[t.dataset.rl].label = t.value;
+      if (t.dataset.re !== undefined) rules[t.dataset.re].enabled = t.checked;
+      if (t.dataset.rs !== undefined) rules[t.dataset.rs].start = t.value;
+      if (t.dataset.rn !== undefined) rules[t.dataset.rn].end = t.value;
+    };
+    $('bays').onclick = (e) => {
+      const b = e.target.closest('[data-bay]');
+      if (!b) return;
+      const name = b.dataset.bay;
+      excluded.has(name) ? excluded.delete(name) : excluded.add(name);
+      renderBays();
+    };
+    $('btn-save').onclick = async () => {
+      const mins = $('al-min').value.split(',').map((x) => parseInt(x.trim(), 10)).filter((n) => n > 0 && n <= 120);
+      const payload = {
+        alerts: {
+          enabled: $('al-en').checked,
+          minutes: mins.length ? [...new Set(mins)].sort((a,b) => b-a) : [10],
+          checkIntervalSec: data.config.alerts.checkIntervalSec || 30,
+          notifyOnAssign: $('al-assign').checked,
+          notifyOnError: true,
+        },
+        scheduler: {
+          enabled: $('sc-en').checked,
+          intervalMinutes: Math.max(1, parseInt($('sc-int').value, 10) || 10),
+          productSeq: $('sc-prod').value ? Number($('sc-prod').value) : null,
+          excludedBays: [...excluded],
+          rules,
+        },
+      };
+      try {
+        await api('/api/config', { method: 'PUT', body: JSON.stringify(payload) });
+        toast('설정 저장 완료');
+        load();
+      } catch (e) { toast(e.message); }
+    };
+    $('btn-dry').onclick = async () => {
+      try {
+        const r = await api('/api/run-scheduler', { method: 'POST', body: JSON.stringify({ dryRun: true, force: true }) });
+        toast(r.assigned.length ? `배정 대상: ${r.assigned.join(', ')}번 (${r.product})` : '현재 사용전(배정 가능) 타석 없음');
+      } catch (e) { toast(e.message); }
+    };
+
+    load();
+  </script>
+</body>
+</html>
+"""
