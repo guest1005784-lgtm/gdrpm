@@ -62,6 +62,7 @@ const els = {
   otpResend: $('otp-resend'),
   otpBack: $('otp-back'),
   storeName: $('store-name'),
+  syncRow: $('sync-row'),
   syncDot: $('sync-dot'),
   syncText: $('sync-text'),
   btnLayout: $('btn-layout'),
@@ -87,6 +88,7 @@ const els = {
   stepMinus: $('step-minus'),
   stepPlus: $('step-plus'),
   stepValue: $('step-value'),
+  stepPreview: $('step-preview'),
   timePresets: $('time-presets'),
   btnTimeApply: $('btn-time-apply'),
   btnTimeQuit: $('btn-time-quit'),
@@ -169,12 +171,17 @@ function formatCountdown(totalSec) {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+function getProgressPercent(machine, remainSec) {
+  const totalSec = Math.max(60, (Number(machine.serviceTime) || 0) * 60);
+  return Math.max(0, Math.min(100, Math.round((remainSec / totalSec) * 100)));
+}
+
 function getMachineState(machine) {
   if (!machine.alive) return { key: 'offline', label: '오프라인', canAssign: false, canTime: false, canQuit: false };
   const st = Number(machine.assignStatus);
   if (st === 2) return { key: 'in_use', label: '사용중', canAssign: false, canTime: true, canQuit: true };
-  if (st === 1) return { key: 'waiting', label: '대기중', canAssign: false, canTime: false, canQuit: true };
-  if (st === 6) return { key: 'waiting', label: '로그인중', badgeClass: 'badge-login', canAssign: false, canTime: false, canQuit: true };
+  if (st === 1) return { key: 'waiting', label: '대기', canAssign: false, canTime: false, canQuit: true };
+  if (st === 6) return { key: 'waiting', label: '로그인중', canAssign: false, canTime: false, canQuit: true };
   return { key: 'idle', label: '사용전', canAssign: true, canTime: false, canQuit: false };
 }
 
@@ -338,8 +345,8 @@ function applyLayoutClass() {
   els.bayGrid.className = `bay-grid cols-${state.prefs.columns === 1 ? 1 : 2}`;
   els.btnLayout.innerHTML =
     state.prefs.columns === 1
-      ? `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>`
-      : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"></rect><rect x="3" y="14" width="18" height="6" rx="1.5"></rect></svg>`;
+      ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>`
+      : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"></rect><rect x="3" y="14" width="18" height="6" rx="1.5"></rect></svg>`;
 }
 
 function renderCounts() {
@@ -391,6 +398,7 @@ function renderBays({ force = false } = {}) {
       m.assignStatus,
       m.assignId,
       m.expEndDate,
+      m.serviceTime,
       m.shopProductName,
       m.userNickName,
     ]),
@@ -407,33 +415,33 @@ function renderBays({ force = false } = {}) {
       const st = getMachineState(m);
       const urgency = getUrgencyClass(m);
       const isBusy = state.busyWorkNos.has(Number(m.workNo));
-      const badgeCls = st.badgeClass || `badge-${st.key} ${urgency}`.trim();
       const bayLabel = escapeHtml(m.workName || m.intWorkName || m.workNo);
 
       let bodyHtml = '';
       if (st.key === 'in_use') {
         const sec = getRemainingSeconds(m);
+        const pct = getProgressPercent(m, sec);
         const endStr = formatClock(m.expEndDate);
         const nick = escapeHtml(maskNickname(m.userNickName));
         bodyHtml = `
           <div class="bay-timer" data-timer="${m.workNo}">${formatCountdown(sec)}</div>
-          <div class="bay-meta">${endStr ? `~${endStr} · ` : ''}${nick}</div>
+          <div class="bay-meta">${endStr ? `${endStr} 종료 · ` : ''}${nick}</div>
+          <div class="bay-progress"><div class="bay-progress-fill" data-prog="${m.workNo}" style="width:${pct}%"></div></div>
         `;
       } else if (st.key === 'waiting') {
         const prod = escapeHtml(m.shopProductName || '상품 배정됨');
         bodyHtml = `
           <div class="bay-product">${prod}</div>
-          <div class="bay-meta">${st.label === '로그인중' ? '회원 로그인 진행 중' : '연습 시작 대기'}</div>
+          <div class="bay-meta">${st.label === '로그인중' ? '로그인 진행 중' : '시작 대기'}</div>
         `;
       } else if (st.key === 'idle') {
         bodyHtml = `
-          <div class="bay-status-text">배정 가능</div>
-          <div class="bay-meta">${fav ? escapeHtml(fav.shopProductName) : '눌러서 상품 선택'}</div>
+          <div class="bay-status-text">비어있음</div>
+          <div class="bay-meta">${fav ? escapeHtml(fav.shopProductName) : '상품 선택'}</div>
         `;
       } else {
         bodyHtml = `
-          <div class="bay-status-text">오프라인</div>
-          <div class="bay-meta">PC 전원 꺼짐</div>
+          <div class="bay-status-text">전원 꺼짐</div>
         `;
       }
 
@@ -446,22 +454,22 @@ function renderBays({ force = false } = {}) {
         `;
       } else if (st.canTime) {
         actionsHtml = `
-          <button type="button" class="act-btn act-add" data-act="quick-add" data-work="${m.workNo}">
+          <button type="button" class="act-btn act-primary" data-act="quick-add" data-work="${m.workNo}">
             +${quickAdd}분
           </button>
-          <button type="button" class="act-btn act-more" data-act="open-time" data-work="${m.workNo}">
+          <button type="button" class="act-btn act-subtle" data-act="open-time" data-work="${m.workNo}">
             조정
           </button>
           ${
             state.prefs.columns === 1
-              ? `<button type="button" class="act-btn act-quit" data-act="open-quit" data-work="${m.workNo}">종료</button>`
+              ? `<button type="button" class="act-btn act-subtle" data-act="open-quit" data-work="${m.workNo}">종료</button>`
               : ''
           }
         `;
       } else if (st.canQuit) {
         actionsHtml = `
-          <button type="button" class="act-btn act-quit" data-act="open-quit" data-work="${m.workNo}">
-            연습 종료
+          <button type="button" class="act-btn act-subtle" data-act="open-quit" data-work="${m.workNo}">
+            ${Number(m.assignStatus) === 1 ? '배정 취소' : '종료'}
           </button>
         `;
       }
@@ -471,7 +479,7 @@ function renderBays({ force = false } = {}) {
           <div class="bay-main">
             <div class="bay-head">
               <div class="bay-num">${bayLabel}<small>번</small></div>
-              <span class="badge ${badgeCls}">${st.label}</span>
+              <span class="status-tag ${st.key} ${urgency}"><span class="status-dot"></span>${st.label}</span>
             </div>
             <div class="bay-body" data-act="card-body" data-work="${m.workNo}">
               ${bodyHtml}
@@ -494,16 +502,20 @@ function updateLiveTimers() {
     if (timerEl) {
       timerEl.textContent = formatCountdown(sec);
     }
+    const progEl = els.bayGrid.querySelector(`[data-prog="${m.workNo}"]`);
+    if (progEl) {
+      progEl.style.width = `${getProgressPercent(m, sec)}%`;
+    }
     const cardEl = els.bayGrid.querySelector(`[data-work-card="${m.workNo}"]`);
     if (cardEl) {
       const isUrgent = sec <= 3 * 60;
       const isSoon = sec > 3 * 60 && sec <= 10 * 60;
       cardEl.classList.toggle('urgent', isUrgent);
       cardEl.classList.toggle('soon', isSoon);
-      const badgeEl = cardEl.querySelector('.badge');
-      if (badgeEl) {
-        badgeEl.classList.toggle('urgent', isUrgent);
-        badgeEl.classList.toggle('soon', isSoon);
+      const tagEl = cardEl.querySelector('.status-tag');
+      if (tagEl) {
+        tagEl.classList.toggle('urgent', isUrgent);
+        tagEl.classList.toggle('soon', isSoon);
       }
     }
   }
@@ -607,12 +619,26 @@ function openTimeSheet(workNo) {
 
 function updateTimeStepperUI() {
   const v = state.timeDelta;
-  els.stepValue.textContent = `${v > 0 ? '+' : ''}${v}분`;
-  els.stepValue.className = `step-value ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}`.trim();
+  els.stepValue.textContent = `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}분`;
+  els.stepValue.className = `step-value ${v < 0 ? 'neg' : ''}`.trim();
   els.stepMinus.disabled = v <= MIN_ADD_MINUTES;
   els.stepPlus.disabled = v >= MAX_ADD_MINUTES;
   els.btnTimeApply.disabled = v === 0;
-  els.btnTimeApply.textContent = v === 0 ? '조정할 시간을 선택하세요' : `${v > 0 ? '+' : ''}${v}분 적용하기`;
+  els.btnTimeApply.textContent =
+    v === 0 ? '시간을 선택하세요' : `${v > 0 ? '+' : '−'}${Math.abs(v)}분 적용하기`;
+
+  const m = state.selectedWorkNo != null ? findMachine(state.selectedWorkNo) : null;
+  if (m && m.expEndDate && v !== 0) {
+    const curEnd = Date.parse(m.expEndDate);
+    if (!Number.isNaN(curEnd)) {
+      const newEnd = new Date(curEnd + v * 60 * 1000);
+      els.stepPreview.textContent = `예상 종료 ${formatClock(m.expEndDate)} → ${formatClock(newEnd.toISOString())}`;
+    } else {
+      els.stepPreview.textContent = '−20분 ~ +60분';
+    }
+  } else {
+    els.stepPreview.textContent = '−20분 ~ +60분 (5분 단위)';
+  }
 
   for (const btn of els.timePresets.querySelectorAll('.preset-btn')) {
     btn.classList.toggle('selected', Number(btn.dataset.min) === v);
@@ -827,7 +853,7 @@ function bindEvents() {
     extendSession();
   });
 
-  els.syncText.addEventListener('click', () => {
+  els.syncRow.addEventListener('click', () => {
     refreshMachines({ manual: true });
   });
 

@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1120" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -13,17 +13,18 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <div id="app">
     <!-- Login View -->
     <section id="login-view" class="view hidden" aria-label="로그인">
-      <div class="login-card">
+      <div class="login-shell">
         <div class="login-brand">
-          <img src="./icon.svg" alt="" class="login-logo" width="56" height="56" />
-          <h1>GDR 타석 리모콘</h1>
-          <p class="login-sub">GDR Manager 계정으로 로그인하세요</p>
+          <img src="./icon.svg" alt="" class="login-logo" width="48" height="48" />
+          <h1>GDR 리모콘</h1>
+          <p class="login-sub">매장 관리자 계정으로 로그인</p>
         </div>
 
         <form id="login-form" class="form" autocomplete="on">
@@ -81,7 +82,7 @@
               type="text"
               inputmode="numeric"
               autocomplete="one-time-code"
-              placeholder="인증번호 6자리"
+              placeholder="6자리 숫자 입력"
               maxlength="8"
               required
             />
@@ -97,53 +98,52 @@
         </form>
 
         <p class="login-note">
-          비밀번호는 저장되지 않으며, 로그인 토큰만 이 기기에 보관됩니다.<br />
-          휴대폰 비밀번호 자동완성(Face ID/지문)을 이용하면 더 빠르게 로그인할 수 있습니다.
+          비밀번호는 저장되지 않으며 로그인 토큰만 이 기기에 보관됩니다. 기기 비밀번호 자동완성을 사용하면 빠르게 재로그인할 수 있습니다.
         </p>
       </div>
     </section>
 
     <!-- Main Dashboard View -->
     <section id="main-view" class="view hidden" aria-label="타석 현황">
-      <header class="topbar">
-        <div class="topbar-left">
-          <h1 id="store-name" class="store-name">GDR 매장</h1>
-          <div class="sync-row">
-            <span id="sync-dot" class="sync-dot" aria-hidden="true"></span>
-            <span id="sync-text" class="sync-text">불러오는 중...</span>
+      <header class="header-sticky">
+        <div class="topbar">
+          <div class="topbar-left">
+            <h1 id="store-name" class="store-name">GDR 매장</h1>
+            <button type="button" id="sync-row" class="sync-row" aria-label="동기화 상태">
+              <span id="sync-dot" class="sync-dot" aria-hidden="true"></span>
+              <span id="sync-text" class="sync-text">불러오는 중</span>
+            </button>
+          </div>
+          <div class="topbar-actions">
+            <button type="button" id="btn-layout" class="icon-btn" aria-label="보기 전환" title="1열/2열 전환">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="6" rx="1.5"></rect>
+                <rect x="3" y="14" width="18" height="6" rx="1.5"></rect>
+              </svg>
+            </button>
+            <button type="button" id="btn-refresh" class="icon-btn" aria-label="새로고침" title="새로고침">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                <polyline points="21 3 21 9 15 9"></polyline>
+              </svg>
+            </button>
+            <button type="button" id="btn-settings" class="icon-btn" aria-label="설정" title="설정">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </button>
           </div>
         </div>
-        <div class="topbar-actions">
-          <button type="button" id="btn-layout" class="icon-btn" aria-label="보기 전환" title="1열/2열 전환">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
-            </svg>
-          </button>
-          <button type="button" id="btn-refresh" class="icon-btn" aria-label="새로고침" title="새로고침">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-              <polyline points="21 3 21 9 15 9"></polyline>
-            </svg>
-          </button>
-          <button type="button" id="btn-settings" class="icon-btn" aria-label="설정" title="설정">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-          </button>
-        </div>
-      </header>
 
-      <nav id="filter-bar" class="filter-bar" aria-label="상태 필터">
-        <button type="button" class="chip active" data-filter="all">전체 <span id="cnt-all">0</span></button>
-        <button type="button" class="chip chip-active" data-filter="in_use">사용중 <span id="cnt-in-use">0</span></button>
-        <button type="button" class="chip chip-wait" data-filter="waiting">대기 <span id="cnt-waiting">0</span></button>
-        <button type="button" class="chip chip-idle" data-filter="idle">사용전 <span id="cnt-idle">0</span></button>
-        <button type="button" class="chip chip-off" data-filter="offline">오프 <span id="cnt-offline">0</span></button>
-      </nav>
+        <nav id="filter-bar" class="filter-bar" aria-label="상태 필터">
+          <button type="button" class="chip active" data-filter="all">전체 <span id="cnt-all">0</span></button>
+          <button type="button" class="chip" data-filter="in_use">사용중 <span id="cnt-in-use">0</span></button>
+          <button type="button" class="chip" data-filter="waiting">대기 <span id="cnt-waiting">0</span></button>
+          <button type="button" class="chip" data-filter="idle">사용전 <span id="cnt-idle">0</span></button>
+          <button type="button" class="chip" data-filter="offline">오프 <span id="cnt-offline">0</span></button>
+        </nav>
+      </header>
 
       <main class="content">
         <div id="bay-grid" class="bay-grid cols-2" aria-live="polite"></div>
@@ -159,9 +159,11 @@
       <div class="sheet-handle"></div>
       <div class="sheet-header">
         <h2 id="assign-title">타석 배정</h2>
-        <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">✕</button>
+        <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
-      <p class="sheet-hint">상품을 누르면 바로 배정됩니다. ★ 버튼으로 기본 원터치 상품을 지정할 수 있습니다.</p>
+      <p class="sheet-hint">상품을 누르면 바로 배정됩니다. 별표로 기본 원터치 상품을 지정할 수 있습니다.</p>
       <div id="assign-product-list" class="product-list"></div>
     </div>
 
@@ -173,11 +175,12 @@
           <h2 id="time-title">시간 조정</h2>
           <p id="time-meta" class="sheet-sub"></p>
         </div>
-        <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">✕</button>
+        <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
 
-      <div class="time-current-box">
-        <span class="time-current-label">현재 남은 시간</span>
+      <div class="time-summary">
         <strong id="time-current-value" class="time-current-value">00:00</strong>
         <span id="time-current-range" class="time-current-range"></span>
       </div>
@@ -186,12 +189,13 @@
         <button type="button" id="step-minus" class="stepper-btn" aria-label="5분 감소">−5</button>
         <div class="stepper-display">
           <span id="step-value" class="step-value">+20분</span>
-          <span class="step-range">−20분 ~ +60분 (5분 단위)</span>
+          <span id="step-preview" class="step-range">−20분 ~ +60분</span>
         </div>
         <button type="button" id="step-plus" class="stepper-btn" aria-label="5분 증가">+5</button>
       </div>
 
       <div class="preset-grid" id="time-presets">
+        <button type="button" class="preset-btn" data-min="-20">−20분</button>
         <button type="button" class="preset-btn" data-min="-10">−10분</button>
         <button type="button" class="preset-btn" data-min="-5">−5분</button>
         <button type="button" class="preset-btn" data-min="10">+10분</button>
@@ -203,7 +207,7 @@
 
       <div class="sheet-footer">
         <button type="button" id="btn-time-apply" class="btn btn-primary btn-lg btn-block">적용하기</button>
-        <button type="button" id="btn-time-quit" class="btn btn-danger-outline btn-block">이 타석 연습 종료</button>
+        <button type="button" id="btn-time-quit" class="btn btn-danger-ghost btn-block">이 타석 연습 종료</button>
       </div>
     </div>
 
@@ -212,7 +216,9 @@
       <div class="sheet-handle"></div>
       <div class="sheet-header">
         <h2 id="quit-title">연습 종료</h2>
-        <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">✕</button>
+        <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
       <p id="quit-desc" class="quit-desc"></p>
       <div class="sheet-footer-row">
@@ -221,12 +227,14 @@
       </div>
     </div>
 
-    <!-- Quick Assign Confirm Sheet (when instantAssign is OFF) -->
+    <!-- Quick Assign Confirm Sheet -->
     <div id="sheet-assign-confirm" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="ac-title">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
         <h2 id="ac-title">빠른 배정</h2>
-        <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">✕</button>
+        <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
       <p id="ac-desc" class="quit-desc"></p>
       <div class="sheet-footer-row">
@@ -240,7 +248,9 @@
       <div class="sheet-handle"></div>
       <div class="sheet-header">
         <h2 id="settings-title">설정</h2>
-        <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">✕</button>
+        <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
 
       <div class="settings-list">
@@ -254,7 +264,7 @@
         <div class="setting-item">
           <label class="setting-label" for="setting-fav-product">
             <strong>원터치 기본 상품</strong>
-            <span>사용전 타석의 빠른 배정 버튼에 연결됩니다</span>
+            <span>사용전 타석의 빠른 배정에 사용</span>
           </label>
           <select id="setting-fav-product" class="select"></select>
         </div>
@@ -262,7 +272,7 @@
         <div class="setting-item">
           <label class="setting-label" for="setting-quick-add">
             <strong>원터치 연장 시간</strong>
-            <span>사용중 타석 카드의 빠른 연장 버튼 값</span>
+            <span>사용중 카드의 빠른 연장 값</span>
           </label>
           <select id="setting-quick-add" class="select">
             <option value="10">+10분</option>
@@ -275,7 +285,7 @@
         <div class="setting-item">
           <div class="setting-label">
             <strong>확인창 없이 즉시 배정</strong>
-            <span>끄면 빠른 배정 시 1회 확인창이 뜹니다</span>
+            <span>끄면 빠른 배정 시 1회 확인</span>
           </div>
           <label class="switch">
             <input type="checkbox" id="setting-instant-assign" />
@@ -296,7 +306,7 @@
       </div>
 
       <div class="sheet-footer">
-        <button type="button" id="btn-logout" class="btn btn-danger-outline btn-lg btn-block">로그아웃</button>
+        <button type="button" id="btn-logout" class="btn btn-danger-ghost btn-lg btn-block">로그아웃</button>
       </div>
     </div>
 
