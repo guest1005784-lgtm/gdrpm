@@ -328,6 +328,16 @@ button:disabled {
   padding: 0 8px;
 }
 
+.btn-sm-link {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  border-radius: var(--r-control);
+  text-decoration: none;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 /* ---------- Unified Sticky Header ---------- */
 .header-sticky {
   position: sticky;

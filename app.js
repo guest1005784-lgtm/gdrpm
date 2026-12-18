@@ -116,7 +116,8 @@ const els = {
   settingWorkerUrl: $('setting-worker-url'),
   settingWorkerToken: $('setting-worker-token'),
   btnPushSubscribe: $('btn-push-subscribe'),
-  btnOpenWorker: $('btn-open-worker'),
+  linkWorkerShortcut: $('link-worker-shortcut'),
+  settingWorkerShortcutSub: $('setting-worker-shortcut-sub'),
   settingVapidKey: $('setting-vapid-key'),
   btnPushManual: $('btn-push-manual'),
   manualSubWrap: $('manual-sub-wrap'),
@@ -879,8 +880,19 @@ function openSettingsSheet() {
   els.settingWorkerUrl.value = state.prefs.workerUrl || '';
   els.settingWorkerToken.value = state.prefs.workerToken || '';
   els.settingVapidKey.value = state.prefs.manualVapidKey || '';
-  els.btnOpenWorker.classList.toggle('hidden', !state.prefs.workerUrl);
+  syncWorkerShortcutUI();
   openSheet(els.sheetSettings);
+}
+
+function syncWorkerShortcutUI() {
+  const url = (state.prefs.workerUrl || '').trim();
+  if (url) {
+    els.linkWorkerShortcut.href = url;
+    els.settingWorkerShortcutSub.textContent = url.replace(/^https?:\/\//, '');
+  } else {
+    els.linkWorkerShortcut.href = '#';
+    els.settingWorkerShortcutSub.textContent = '아래에 워커 주소를 먼저 입력하세요';
+  }
 }
 
 /* ---------- Actions ---------- */
@@ -1226,10 +1238,21 @@ function bindEvents() {
     if (state.prefs.alertSound) playAlertChime();
   });
 
-  els.settingWorkerUrl.addEventListener('change', () => {
+  const saveWorkerUrl = () => {
     const clean = els.settingWorkerUrl.value.trim().replace(/\/+$/, '');
     state.prefs = savePrefs({ workerUrl: clean });
-    els.btnOpenWorker.classList.toggle('hidden', !clean);
+    syncWorkerShortcutUI();
+  };
+  els.settingWorkerUrl.addEventListener('change', saveWorkerUrl);
+  els.settingWorkerUrl.addEventListener('input', saveWorkerUrl);
+
+  els.linkWorkerShortcut.addEventListener('click', (e) => {
+    if (!state.prefs.workerUrl) {
+      e.preventDefault();
+      els.settingWorkerUrl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      els.settingWorkerUrl.focus();
+      showToast('아래에 워커 서버 주소를 먼저 입력해 주세요.');
+    }
   });
 
   els.settingWorkerToken.addEventListener('change', () => {
@@ -1238,10 +1261,6 @@ function bindEvents() {
 
   els.settingVapidKey.addEventListener('change', () => {
     state.prefs = savePrefs({ manualVapidKey: els.settingVapidKey.value.trim() });
-  });
-
-  els.btnOpenWorker.addEventListener('click', () => {
-    if (state.prefs.workerUrl) window.open(state.prefs.workerUrl, '_blank', 'noopener');
   });
 
   els.btnPushSubscribe.addEventListener('click', async () => {
@@ -1372,7 +1391,15 @@ function bindEvents() {
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloaded) {
+        reloaded = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
   }
 }
 

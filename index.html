@@ -263,6 +263,14 @@
         </div>
 
         <div class="setting-item">
+          <div class="setting-label">
+            <strong>워커 설정 (알림 · 스케줄러)</strong>
+            <span id="setting-worker-shortcut-sub">Tailscale 연결 후 열기</span>
+          </div>
+          <a id="link-worker-shortcut" class="btn btn-secondary btn-sm-link" href="#" target="_blank" rel="noopener noreferrer">열기 ↗</a>
+        </div>
+
+        <div class="setting-item">
           <label class="setting-label" for="setting-fav-product">
             <strong>원터치 기본 상품</strong>
             <span>사용전 타석의 빠른 배정에 사용</span>
@@ -339,8 +347,7 @@
             <input id="setting-worker-token" type="password" class="text-input" placeholder="관리자 토큰 (선택)" autocomplete="off" />
           </div>
           <div class="push-actions">
-            <button type="button" id="btn-push-subscribe" class="btn btn-primary" style="flex:1;height:40px;font-size:13.5px">이 기기 푸시 등록</button>
-            <button type="button" id="btn-open-worker" class="btn btn-secondary hidden" style="height:40px;font-size:13px">스케줄러 ↗</button>
+            <button type="button" id="btn-push-subscribe" class="btn btn-primary btn-block" style="height:40px;font-size:13.5px">이 기기 푸시 등록</button>
           </div>
           <details class="manual-push">
             <summary>터널 없이 수동 등록 (VAPID 키)</summary>
