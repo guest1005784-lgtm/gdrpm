@@ -346,7 +346,11 @@
             <summary>터널 없이 수동 등록 (VAPID 키)</summary>
             <div class="manual-push-body">
               <input id="setting-vapid-key" type="text" class="text-input" placeholder="Termux 워커의 VAPID 공개키 붙여넣기" autocomplete="off" />
-              <button type="button" id="btn-push-manual" class="btn btn-secondary btn-block" style="height:38px;font-size:13px">구독 JSON 생성 · 복사</button>
+              <button type="button" id="btn-push-manual" class="btn btn-secondary btn-block" style="height:38px;font-size:13px">1. 구독 JSON 생성</button>
+              <div id="manual-sub-wrap" class="manual-sub-wrap hidden">
+                <textarea id="manual-sub-output" class="mono-area" readonly></textarea>
+                <button type="button" id="btn-copy-sub" class="btn btn-primary btn-block" style="height:38px;font-size:13px">2. 생성된 JSON 복사</button>
+              </div>
             </div>
           </details>
         </div>

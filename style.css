@@ -1282,6 +1282,27 @@ button:disabled {
   margin-top: 8px;
 }
 
+.manual-sub-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mono-area {
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 10px;
+  border-radius: var(--r-control);
+  background: var(--surface-recessed);
+  border: 1px solid var(--line-strong);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  color: var(--ink-secondary);
+  resize: none;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
 /* Switch */
 .switch {
   position: relative;
@@ -1342,16 +1363,18 @@ button:disabled {
   align-items: center;
   gap: 12px;
   max-width: calc(100vw - 28px);
-  padding: 11px 15px;
-  border-radius: 999px;
+  padding: 11px 16px;
+  border-radius: 16px;
   background: #27272a;
   border: 1px solid var(--line-strong);
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   animation: fadeUp 180ms var(--ease-out);
-  white-space: nowrap;
+  word-break: keep-all;
 }
 
 .toast.error {

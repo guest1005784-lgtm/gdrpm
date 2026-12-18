@@ -119,6 +119,9 @@ const els = {
   btnOpenWorker: $('btn-open-worker'),
   settingVapidKey: $('setting-vapid-key'),
   btnPushManual: $('btn-push-manual'),
+  manualSubWrap: $('manual-sub-wrap'),
+  manualSubOutput: $('manual-sub-output'),
+  btnCopySub: $('btn-copy-sub'),
   btnLogout: $('btn-logout'),
   toast: $('toast'),
   toastMsg: $('toast-msg'),
@@ -701,10 +704,18 @@ async function createPushSubscription(vapidPublicKey) {
   }
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
-  if (sub) await sub.unsubscribe();
+  const appKey = urlBase64ToUint8Array(vapidPublicKey.trim());
+  if (sub && sub.options && sub.options.applicationServerKey) {
+    const existing = new Uint8Array(sub.options.applicationServerKey);
+    const same = existing.length === appKey.length && existing.every((b, i) => b === appKey[i]);
+    if (same) return sub.toJSON();
+    await sub.unsubscribe();
+  } else if (sub) {
+    await sub.unsubscribe();
+  }
   sub = await reg.pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(vapidPublicKey.trim()),
+    applicationServerKey: appKey,
   });
   return sub.toJSON();
 }
@@ -1240,6 +1251,13 @@ function bindEvents() {
       showToast('워커 서버 주소를 먼저 입력해 주세요.', { type: 'error' });
       return;
     }
+    if (window.location.protocol === 'https:' && baseUrl.startsWith('http://')) {
+      showToast('HTTPS 페이지에서는 http:// 워커로 직접 연결할 수 없습니다. 아래 수동 등록을 사용해 주세요.', {
+        type: 'error',
+        duration: 4200,
+      });
+      return;
+    }
     state.prefs = savePrefs({ workerUrl: baseUrl, workerToken: token });
     els.btnPushSubscribe.disabled = true;
     els.btnPushSubscribe.textContent = '등록 중...';
@@ -1277,16 +1295,48 @@ function bindEvents() {
     }
     state.prefs = savePrefs({ manualVapidKey: vapidKey });
     els.btnPushManual.disabled = true;
+    els.btnPushManual.textContent = '생성 중...';
     try {
       const subJson = await createPushSubscription(vapidKey);
       const text = JSON.stringify(subJson);
-      await navigator.clipboard.writeText(text);
-      els.pushStatus.textContent = '구독 JSON이 클립보드에 복사됨';
-      showToast('복사 완료! Termux 워커 UI에 붙여넣으세요.');
+      els.manualSubOutput.value = text;
+      els.manualSubWrap.classList.remove('hidden');
+      try {
+        await navigator.clipboard.writeText(text);
+        els.pushStatus.textContent = '구독 JSON이 생성·복사됨';
+        showToast('복사 완료! 워커 UI에 붙여넣으세요.');
+      } catch {
+        // iOS Safari expires user gesture after async subscribe; let user tap the copy button
+        els.pushStatus.textContent = '생성 완료 · 아래 복사 버튼을 눌러주세요';
+        showToast('생성 완료! 아래 「2. 생성된 JSON 복사」를 눌러주세요.', { duration: 4000 });
+      }
     } catch (err) {
-      showToast(err.message || '구독 생성 실패', { type: 'error' });
+      showToast(err.message || '구독 생성 실패', { type: 'error', duration: 4500 });
     } finally {
       els.btnPushManual.disabled = false;
+      els.btnPushManual.textContent = '1. 구독 JSON 생성';
+    }
+  });
+
+  els.btnCopySub.addEventListener('click', () => {
+    const text = els.manualSubOutput.value;
+    if (!text) return;
+    const onCopied = () => {
+      els.pushStatus.textContent = '구독 JSON이 복사됨';
+      showToast('복사 완료! 워커 UI에 붙여넣으세요.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onCopied).catch(() => {
+        els.manualSubOutput.focus();
+        els.manualSubOutput.select();
+        document.execCommand('copy');
+        onCopied();
+      });
+    } else {
+      els.manualSubOutput.focus();
+      els.manualSubOutput.select();
+      document.execCommand('copy');
+      onCopied();
     }
   });
 
