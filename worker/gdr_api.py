@@ -173,7 +173,7 @@ class GdrClient:
                 return self.refresh_token()
             return self.auth
 
-    def _authed_request(self, path, method="GET", params=None, body=None, send_body=False, retry=True):
+    def _authed_request(self, path, method="GET", params=None, body=None, send_body=False, retry_stage=0):
         auth = self.ensure_auth()
         status, data = self._raw_request(
             path,
@@ -188,15 +188,25 @@ class GdrClient:
             },
         )
 
-        if status == 401 and retry:
+        if status == 401 and retry_stage < 2:
             code = str((data or {}).get("code") or "") if isinstance(data, dict) else ""
+            msg = str((data or {}).get("message") or "") if isinstance(data, dict) else ""
             if code in ("ERR2001", "ERR0010"):
-                raise GdrApiError((data or {}).get("message") or "인증 오류", status=401, code=code)
-            if code in ("ERR0016", "9999"):
+                raise GdrApiError(msg or "인증 오류", status=401, code=code)
+            needs_relogin = (
+                retry_stage == 1
+                or code in ("ERR0016", "9999", "NOT_FOUND")
+                or "session" in msg.lower()
+            )
+            if needs_relogin:
                 self.login()
-            else:
-                self.refresh_token()
-            return self._authed_request(path, method=method, params=params, body=body, send_body=send_body, retry=False)
+                return self._authed_request(
+                    path, method=method, params=params, body=body, send_body=send_body, retry_stage=2
+                )
+            self.refresh_token()
+            return self._authed_request(
+                path, method=method, params=params, body=body, send_body=send_body, retry_stage=1
+            )
 
         if status < 200 or status >= 300:
             msg = (data or {}).get("message") if isinstance(data, dict) else None

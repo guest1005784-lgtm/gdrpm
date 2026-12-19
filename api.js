@@ -228,7 +228,13 @@ async function request(path, { method = 'GET', params = null, body = undefined, 
       triggerAuthExpired(msg);
       throw new ApiError(msg, { status: 401, code, authExpired: true });
     }
-    if (code === 'ERR0016' || _retry || !auth?.refreshToken) {
+    if (
+      code === 'ERR0016' ||
+      code === 'NOT_FOUND' ||
+      String(data?.message || '').toLowerCase().includes('session') ||
+      _retry ||
+      !auth?.refreshToken
+    ) {
       const msg = data?.message || '세션이 만료되었습니다. 다시 로그인해 주세요.';
       triggerAuthExpired(msg);
       throw new ApiError(msg, { status: 401, code, authExpired: true });
