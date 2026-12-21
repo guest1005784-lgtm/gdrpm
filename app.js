@@ -51,7 +51,6 @@ const els = {
   loginView: $('login-view'),
   mainView: $('main-view'),
   pager: $('pager'),
-  pageDots: $('page-dots'),
   btnBackRemote: $('btn-back-remote'),
   settingTheme: $('setting-theme'),
   loginForm: $('login-form'),
@@ -318,23 +317,12 @@ function applyTheme(theme) {
   }
 }
 
-function updatePageDots(pageIdx) {
-  state.activePage = pageIdx;
-  if (!els.pageDots) return;
-  for (const dot of els.pageDots.querySelectorAll('.page-dot')) {
-    const isAct = Number(dot.dataset.page) === pageIdx;
-    dot.classList.toggle('active', isAct);
-    if (isAct) dot.setAttribute('aria-current', 'page');
-    else dot.removeAttribute('aria-current');
-  }
-}
-
 function goToPage(pageIdx, { smooth = true } = {}) {
   if (!els.pager) return;
   if (pageIdx === 1) syncSettingsUI();
+  state.activePage = pageIdx;
   const x = pageIdx * els.pager.clientWidth;
   els.pager.scrollTo({ left: x, behavior: smooth ? 'smooth' : 'auto' });
-  updatePageDots(pageIdx);
 }
 
 function startLoops() {
@@ -767,7 +755,6 @@ function openSheet(sheetEl) {
   state.activeSheet = sheetEl;
   els.backdrop.classList.remove('hidden');
   sheetEl.classList.remove('hidden');
-  els.pageDots?.classList.add('hidden');
 }
 
 function closeSheet() {
@@ -776,7 +763,6 @@ function closeSheet() {
     state.activeSheet = null;
   }
   els.backdrop.classList.add('hidden');
-  els.pageDots?.classList.remove('hidden');
 }
 
 async function openAssignSheet(workNo) {
@@ -1130,13 +1116,6 @@ function bindEvents() {
     goToPage(0);
   });
 
-  els.pageDots.addEventListener('click', (e) => {
-    const dot = e.target.closest('.page-dot');
-    if (!dot) return;
-    haptic(8);
-    goToPage(Number(dot.dataset.page));
-  });
-
   let scrollRaf = 0;
   els.pager.addEventListener('scroll', () => {
     if (scrollRaf) return;
@@ -1145,7 +1124,7 @@ function bindEvents() {
       const w = els.pager.clientWidth || 1;
       const idx = Math.round(els.pager.scrollLeft / w);
       if (idx !== state.activePage) {
-        updatePageDots(idx);
+        state.activePage = idx;
         if (idx === 1) syncSettingsUI();
       }
     });

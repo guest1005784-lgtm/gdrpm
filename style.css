@@ -35,9 +35,6 @@
   --focus-line: rgba(255, 255, 255, 0.32);
   --chip-active-count: rgba(9, 9, 11, 0.6);
   --card-active-shadow: none;
-  --dots-bg: rgba(24, 24, 27, 0.78);
-  --dot-idle: rgba(255, 255, 255, 0.28);
-  --dot-active: #f4f4f5;
   --img-outline: rgba(255, 255, 255, 0.08);
 
   /* Concentric radii */
@@ -82,9 +79,6 @@
   --focus-line: rgba(9, 9, 11, 0.36);
   --chip-active-count: rgba(250, 250, 250, 0.68);
   --card-active-shadow: 0 1px 3px rgba(9, 9, 11, 0.06), 0 8px 20px rgba(9, 9, 11, 0.04);
-  --dots-bg: rgba(255, 255, 255, 0.86);
-  --dot-idle: rgba(9, 9, 11, 0.22);
-  --dot-active: #111113;
   --img-outline: rgba(9, 9, 11, 0.08);
 }
 
@@ -498,42 +492,6 @@ button:disabled {
   color: var(--cta-ink);
 }
 
-/* Floating iOS Page Indicator */
-.page-dots {
-  position: fixed;
-  left: 50%;
-  bottom: calc(12px + var(--safe-bottom));
-  transform: translateX(-50%);
-  z-index: 30;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: var(--dots-bg);
-  border: 1px solid var(--line);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
-  transition-property: opacity, transform;
-  transition-duration: 150ms;
-}
-
-.page-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--dot-idle);
-  transition-property: width, background-color;
-  transition-duration: 180ms;
-  transition-timing-function: var(--ease-out);
-}
-
-.page-dot.active {
-  width: 18px;
-  background: var(--dot-active);
-}
-
 /* ---------- Unified Sticky Header ---------- */
 .header-sticky {
   position: sticky;
@@ -769,7 +727,7 @@ button:disabled {
 
 /* ---------- Bay Grid ---------- */
 .content {
-  padding: 12px 14px calc(68px + var(--safe-bottom));
+  padding: 12px 14px calc(36px + var(--safe-bottom));
   max-width: 720px;
   margin: 0 auto;
 }
@@ -1564,7 +1522,7 @@ button:disabled {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(54px + var(--safe-bottom));
+  bottom: calc(20px + var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 60;
   display: flex;
