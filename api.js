@@ -63,6 +63,7 @@ export function loadPrefs() {
     orderField: 1, // 1: 타석번호, 2: 남은시간
     orderType: 1,  // 1: 오름차순, 2: 내림차순
     columns: 2,    // 2열 또는 1열
+    theme: 'dark', // 'dark' 또는 'light'
     alertPreset: '10', // 'off', '10', '5', '10,3'
     alertSound: true,
     workerUrl: '',

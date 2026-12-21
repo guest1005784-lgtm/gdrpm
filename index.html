@@ -103,8 +103,11 @@
       </div>
     </section>
 
-    <!-- Main Dashboard View -->
-    <section id="main-view" class="view hidden" aria-label="타석 현황">
+    <!-- Main Dashboard View (2-Page Horizontal Pager) -->
+    <section id="main-view" class="view hidden" aria-label="타석 리모콘">
+      <div id="pager" class="pager">
+        <!-- Page 1: Remote -->
+        <div id="page-remote" class="pager-page" aria-label="타석 현황">
       <header class="header-sticky">
         <div class="topbar">
           <div class="topbar-left">
@@ -150,6 +153,158 @@
         <div id="bay-grid" class="bay-grid cols-2" aria-live="polite"></div>
         <div id="empty-state" class="empty-state hidden">해당 상태의 타석이 없습니다.</div>
       </main>
+        </div>
+
+        <!-- Page 2: Settings -->
+        <div id="page-settings" class="pager-page" aria-label="설정">
+          <header class="header-sticky">
+            <div class="topbar topbar-settings">
+              <button type="button" id="btn-back-remote" class="back-btn" aria-label="리모콘으로 돌아가기">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                <span>리모콘</span>
+              </button>
+              <h2 class="settings-page-title">설정</h2>
+              <div class="topbar-spacer" aria-hidden="true"></div>
+            </div>
+          </header>
+
+          <div class="content settings-content">
+            <div class="settings-card">
+              <div class="setting-item">
+                <div class="setting-label">
+                  <strong>로그인 계정</strong>
+                  <span id="setting-account"></span>
+                </div>
+              </div>
+
+              <div class="setting-item">
+                <div class="setting-label">
+                  <strong>워커 설정 (알림 · 스케줄러)</strong>
+                  <span id="setting-worker-shortcut-sub">Tailscale 연결 후 열기</span>
+                </div>
+                <a id="link-worker-shortcut" class="btn btn-secondary btn-sm-link" href="#" target="_blank" rel="noopener noreferrer">열기 ↗</a>
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="setting-item">
+                <div class="setting-label">
+                  <strong>화면 테마</strong>
+                  <span>다크 / 화이트 모드 전환</span>
+                </div>
+                <div id="setting-theme" class="seg-control" role="radiogroup" aria-label="화면 테마">
+                  <button type="button" class="seg-btn active" data-theme-val="dark" role="radio" aria-checked="true">다크</button>
+                  <button type="button" class="seg-btn" data-theme-val="light" role="radio" aria-checked="false">화이트</button>
+                </div>
+              </div>
+
+              <div class="setting-item">
+                <label class="setting-label" for="setting-fav-product">
+                  <strong>원터치 기본 상품</strong>
+                  <span>사용전 타석의 빠른 배정에 사용</span>
+                </label>
+                <select id="setting-fav-product" class="select"></select>
+              </div>
+
+              <div class="setting-item">
+                <label class="setting-label" for="setting-quick-add">
+                  <strong>원터치 연장 시간</strong>
+                  <span>사용중 카드의 빠른 연장 값</span>
+                </label>
+                <select id="setting-quick-add" class="select">
+                  <option value="10">+10분</option>
+                  <option value="15">+15분</option>
+                  <option value="20">+20분</option>
+                  <option value="30">+30분</option>
+                </select>
+              </div>
+
+              <div class="setting-item">
+                <div class="setting-label">
+                  <strong>확인창 없이 즉시 배정</strong>
+                  <span>끄면 빠른 배정 시 1회 확인</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="setting-instant-assign" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-item">
+                <label class="setting-label" for="setting-sort">
+                  <strong>정렬 기준</strong>
+                </label>
+                <select id="setting-sort" class="select">
+                  <option value="1-1">타석 번호순</option>
+                  <option value="2-1">남은 시간 적은순</option>
+                  <option value="2-2">남은 시간 많은순</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="setting-item">
+                <label class="setting-label" for="setting-alert-preset">
+                  <strong>인앱 종료 임박 알림</strong>
+                  <span>앱이 열려 있을 때 상단 팝업 표시</span>
+                </label>
+                <select id="setting-alert-preset" class="select">
+                  <option value="off">끄기</option>
+                  <option value="10">10분 전</option>
+                  <option value="5">5분 전</option>
+                  <option value="10,3">10분·3분 전</option>
+                </select>
+              </div>
+
+              <div class="setting-item">
+                <div class="setting-label">
+                  <strong>알림음 · 진동</strong>
+                  <span>인앱 알림 시 소리/진동 재생</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="setting-alert-sound" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-block">
+                <div class="setting-label" style="margin-bottom:8px">
+                  <strong>백그라운드 웹 푸시 (Termux)</strong>
+                  <span id="push-status">앱이 꺼져 있어도 Termux 워커에서 알림을 받습니다</span>
+                </div>
+                <div class="push-fields">
+                  <input id="setting-worker-url" type="url" class="text-input" placeholder="워커 주소 (예: https://...)" autocomplete="off" />
+                  <input id="setting-worker-token" type="password" class="text-input" placeholder="관리자 토큰 (선택)" autocomplete="off" />
+                </div>
+                <div class="push-actions">
+                  <button type="button" id="btn-push-subscribe" class="btn btn-primary btn-block" style="height:40px;font-size:13.5px">이 기기 푸시 등록</button>
+                </div>
+                <details class="manual-push">
+                  <summary>터널 없이 수동 등록 (VAPID 키)</summary>
+                  <div class="manual-push-body">
+                    <input id="setting-vapid-key" type="text" class="text-input" placeholder="Termux 워커의 VAPID 공개키 붙여넣기" autocomplete="off" />
+                    <button type="button" id="btn-push-manual" class="btn btn-secondary btn-block" style="height:38px;font-size:13px">1. 구독 JSON 생성</button>
+                    <div id="manual-sub-wrap" class="manual-sub-wrap hidden">
+                      <textarea id="manual-sub-output" class="mono-area" readonly></textarea>
+                      <button type="button" id="btn-copy-sub" class="btn btn-primary btn-block" style="height:38px;font-size:13px">2. 생성된 JSON 복사</button>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </div>
+
+            <button type="button" id="btn-logout" class="btn btn-danger-ghost btn-lg btn-block">로그아웃</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- iOS-style Page Indicator -->
+      <nav id="page-dots" class="page-dots" aria-label="페이지 전환">
+        <button type="button" class="page-dot active" data-page="0" aria-label="리모콘" aria-current="page"></button>
+        <button type="button" class="page-dot" data-page="1" aria-label="설정"></button>
+      </nav>
     </section>
 
     <!-- Bottom Sheet Backdrop -->
@@ -241,130 +396,6 @@
       <div class="sheet-footer-row">
         <button type="button" id="btn-ac-other" class="btn btn-secondary btn-lg">다른 상품</button>
         <button type="button" id="btn-ac-confirm" class="btn btn-primary btn-lg">배정하기</button>
-      </div>
-    </div>
-
-    <!-- Settings Sheet -->
-    <div id="sheet-settings" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <h2 id="settings-title">설정</h2>
-        <button type="button" class="sheet-close" data-close-sheet aria-label="닫기">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
-      </div>
-
-      <div class="settings-list">
-        <div class="setting-item">
-          <div class="setting-label">
-            <strong>로그인 계정</strong>
-            <span id="setting-account"></span>
-          </div>
-        </div>
-
-        <div class="setting-item">
-          <div class="setting-label">
-            <strong>워커 설정 (알림 · 스케줄러)</strong>
-            <span id="setting-worker-shortcut-sub">Tailscale 연결 후 열기</span>
-          </div>
-          <a id="link-worker-shortcut" class="btn btn-secondary btn-sm-link" href="#" target="_blank" rel="noopener noreferrer">열기 ↗</a>
-        </div>
-
-        <div class="setting-item">
-          <label class="setting-label" for="setting-fav-product">
-            <strong>원터치 기본 상품</strong>
-            <span>사용전 타석의 빠른 배정에 사용</span>
-          </label>
-          <select id="setting-fav-product" class="select"></select>
-        </div>
-
-        <div class="setting-item">
-          <label class="setting-label" for="setting-quick-add">
-            <strong>원터치 연장 시간</strong>
-            <span>사용중 카드의 빠른 연장 값</span>
-          </label>
-          <select id="setting-quick-add" class="select">
-            <option value="10">+10분</option>
-            <option value="15">+15분</option>
-            <option value="20">+20분</option>
-            <option value="30">+30분</option>
-          </select>
-        </div>
-
-        <div class="setting-item">
-          <div class="setting-label">
-            <strong>확인창 없이 즉시 배정</strong>
-            <span>끄면 빠른 배정 시 1회 확인</span>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="setting-instant-assign" />
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <div class="setting-item">
-          <label class="setting-label" for="setting-sort">
-            <strong>정렬 기준</strong>
-          </label>
-          <select id="setting-sort" class="select">
-            <option value="1-1">타석 번호순</option>
-            <option value="2-1">남은 시간 적은순</option>
-            <option value="2-2">남은 시간 많은순</option>
-          </select>
-        </div>
-
-        <div class="setting-item">
-          <label class="setting-label" for="setting-alert-preset">
-            <strong>인앱 종료 임박 알림</strong>
-            <span>앱이 열려 있을 때 상단 팝업 표시</span>
-          </label>
-          <select id="setting-alert-preset" class="select">
-            <option value="off">끄기</option>
-            <option value="10">10분 전</option>
-            <option value="5">5분 전</option>
-            <option value="10,3">10분·3분 전</option>
-          </select>
-        </div>
-
-        <div class="setting-item">
-          <div class="setting-label">
-            <strong>알림음 · 진동</strong>
-            <span>인앱 알림 시 소리/진동 재생</span>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="setting-alert-sound" />
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <div class="setting-block">
-          <div class="setting-label" style="margin-bottom:8px">
-            <strong>백그라운드 웹 푸시 (Termux)</strong>
-            <span id="push-status">앱이 꺼져 있어도 Termux 워커에서 알림을 받습니다</span>
-          </div>
-          <div class="push-fields">
-            <input id="setting-worker-url" type="url" class="text-input" placeholder="워커 주소 (예: https://...)" autocomplete="off" />
-            <input id="setting-worker-token" type="password" class="text-input" placeholder="관리자 토큰 (선택)" autocomplete="off" />
-          </div>
-          <div class="push-actions">
-            <button type="button" id="btn-push-subscribe" class="btn btn-primary btn-block" style="height:40px;font-size:13.5px">이 기기 푸시 등록</button>
-          </div>
-          <details class="manual-push">
-            <summary>터널 없이 수동 등록 (VAPID 키)</summary>
-            <div class="manual-push-body">
-              <input id="setting-vapid-key" type="text" class="text-input" placeholder="Termux 워커의 VAPID 공개키 붙여넣기" autocomplete="off" />
-              <button type="button" id="btn-push-manual" class="btn btn-secondary btn-block" style="height:38px;font-size:13px">1. 구독 JSON 생성</button>
-              <div id="manual-sub-wrap" class="manual-sub-wrap hidden">
-                <textarea id="manual-sub-output" class="mono-area" readonly></textarea>
-                <button type="button" id="btn-copy-sub" class="btn btn-primary btn-block" style="height:38px;font-size:13px">2. 생성된 JSON 복사</button>
-              </div>
-            </div>
-          </details>
-        </div>
-      </div>
-
-      <div class="sheet-footer">
-        <button type="button" id="btn-logout" class="btn btn-danger-ghost btn-lg btn-block">로그아웃</button>
       </div>
     </div>
 

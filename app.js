@@ -37,6 +37,7 @@ const state = {
   toastUndoFn: null,
   pendingOtp: null,
   activeSheet: null,
+  activePage: 0,
   selectedWorkNo: null,
   timeDelta: 20,
   lastRenderSig: '',
@@ -49,6 +50,10 @@ const $ = (id) => document.getElementById(id);
 const els = {
   loginView: $('login-view'),
   mainView: $('main-view'),
+  pager: $('pager'),
+  pageDots: $('page-dots'),
+  btnBackRemote: $('btn-back-remote'),
+  settingTheme: $('setting-theme'),
   loginForm: $('login-form'),
   loginId: $('login-id'),
   loginPw: $('login-pw'),
@@ -104,7 +109,6 @@ const els = {
   acDesc: $('ac-desc'),
   btnAcOther: $('btn-ac-other'),
   btnAcConfirm: $('btn-ac-confirm'),
-  sheetSettings: $('sheet-settings'),
   settingAccount: $('setting-account'),
   settingFavProduct: $('setting-fav-product'),
   settingQuickAdd: $('setting-quick-add'),
@@ -292,9 +296,45 @@ async function showMainView(auth) {
   els.mainView.classList.remove('hidden');
   els.storeName.textContent = auth.rgnName || 'GDR 매장';
   applyLayoutClass();
+  goToPage(0, { smooth: false });
+  syncSettingsUI();
   startLoops();
 
   await Promise.all([refreshMachines({ manual: true }), refreshProducts()]);
+  syncSettingsUI();
+}
+
+function applyTheme(theme) {
+  const mode = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = mode;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', mode === 'light' ? '#f4f4f6' : '#09090b');
+  if (els.settingTheme) {
+    for (const btn of els.settingTheme.querySelectorAll('.seg-btn')) {
+      const isAct = btn.dataset.themeVal === mode;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-checked', String(isAct));
+    }
+  }
+}
+
+function updatePageDots(pageIdx) {
+  state.activePage = pageIdx;
+  if (!els.pageDots) return;
+  for (const dot of els.pageDots.querySelectorAll('.page-dot')) {
+    const isAct = Number(dot.dataset.page) === pageIdx;
+    dot.classList.toggle('active', isAct);
+    if (isAct) dot.setAttribute('aria-current', 'page');
+    else dot.removeAttribute('aria-current');
+  }
+}
+
+function goToPage(pageIdx, { smooth = true } = {}) {
+  if (!els.pager) return;
+  if (pageIdx === 1) syncSettingsUI();
+  const x = pageIdx * els.pager.clientWidth;
+  els.pager.scrollTo({ left: x, behavior: smooth ? 'smooth' : 'auto' });
+  updatePageDots(pageIdx);
 }
 
 function startLoops() {
@@ -727,6 +767,7 @@ function openSheet(sheetEl) {
   state.activeSheet = sheetEl;
   els.backdrop.classList.remove('hidden');
   sheetEl.classList.remove('hidden');
+  els.pageDots?.classList.add('hidden');
 }
 
 function closeSheet() {
@@ -735,6 +776,7 @@ function closeSheet() {
     state.activeSheet = null;
   }
   els.backdrop.classList.add('hidden');
+  els.pageDots?.classList.remove('hidden');
 }
 
 async function openAssignSheet(workNo) {
@@ -852,7 +894,7 @@ function openQuitSheet(workNo) {
   openSheet(els.sheetQuit);
 }
 
-function openSettingsSheet() {
+function syncSettingsUI() {
   const auth = state.auth;
   els.settingAccount.textContent = `${auth?.userId || ''}${auth?.managerTypeName ? ` (${auth.managerTypeName})` : ''}`;
 
@@ -880,8 +922,8 @@ function openSettingsSheet() {
   els.settingWorkerUrl.value = state.prefs.workerUrl || '';
   els.settingWorkerToken.value = state.prefs.workerToken || '';
   els.settingVapidKey.value = state.prefs.manualVapidKey || '';
+  applyTheme(state.prefs.theme || 'dark');
   syncWorkerShortcutUI();
-  openSheet(els.sheetSettings);
 }
 
 function syncWorkerShortcutUI() {
@@ -1080,7 +1122,42 @@ function bindEvents() {
 
   els.btnSettings.addEventListener('click', () => {
     haptic(10);
-    openSettingsSheet();
+    goToPage(1);
+  });
+
+  els.btnBackRemote.addEventListener('click', () => {
+    haptic(10);
+    goToPage(0);
+  });
+
+  els.pageDots.addEventListener('click', (e) => {
+    const dot = e.target.closest('.page-dot');
+    if (!dot) return;
+    haptic(8);
+    goToPage(Number(dot.dataset.page));
+  });
+
+  let scrollRaf = 0;
+  els.pager.addEventListener('scroll', () => {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      const w = els.pager.clientWidth || 1;
+      const idx = Math.round(els.pager.scrollLeft / w);
+      if (idx !== state.activePage) {
+        updatePageDots(idx);
+        if (idx === 1) syncSettingsUI();
+      }
+    });
+  }, { passive: true });
+
+  els.settingTheme.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-theme-val]');
+    if (!btn) return;
+    haptic(10);
+    const theme = btn.dataset.themeVal === 'light' ? 'light' : 'dark';
+    state.prefs = savePrefs({ theme });
+    applyTheme(theme);
   });
 
   els.filterBar.addEventListener('click', (e) => {
@@ -1404,6 +1481,7 @@ function registerServiceWorker() {
 }
 
 function init() {
+  applyTheme(state.prefs.theme || 'dark');
   bindEvents();
   registerServiceWorker();
   const existingAuth = loadAuth();
