@@ -90,6 +90,7 @@ const els = {
   sheetTime: $('sheet-time'),
   timeTitle: $('time-title'),
   timeMeta: $('time-meta'),
+  btnCopyNick: $('btn-copy-nick'),
   timeCurrentValue: $('time-current-value'),
   timeCurrentRange: $('time-current-range'),
   stepMinus: $('step-minus'),
@@ -149,9 +150,7 @@ function escapeHtml(str) {
 
 function maskNickname(nick) {
   if (!nick) return '게스트';
-  const s = String(nick).trim();
-  if (s.length <= 2) return `${s[0] || ''}*`;
-  return `${s.slice(0, -2)}**`;
+  return String(nick).trim() || '게스트';
 }
 
 function formatClock(isoStr) {
@@ -829,6 +828,9 @@ function openTimeSheet(workNo) {
   const prod = m.shopProductName || '';
   els.timeTitle.textContent = `${m.workName}번 타석 관리`;
   els.timeMeta.textContent = `${nick}${prod ? ` · ${prod}` : ''}`;
+  const hasRealNick = Boolean(m.userNickName && String(m.userNickName).trim());
+  els.btnCopyNick.classList.toggle('hidden', !hasRealNick);
+  els.btnCopyNick.dataset.nick = hasRealNick ? String(m.userNickName).trim() : '';
   els.timeCurrentValue.textContent = formatCountdown(getRemainingSeconds(m));
   const start = formatClock(m.startDate);
   const end = formatClock(m.expEndDate);
@@ -1236,6 +1238,15 @@ function bindEvents() {
 
   els.btnTimeQuit.addEventListener('click', () => {
     if (state.selectedWorkNo != null) openQuitSheet(state.selectedWorkNo);
+  });
+
+  els.btnCopyNick.addEventListener('click', () => {
+    const nick = els.btnCopyNick.dataset.nick || '';
+    if (!nick) return;
+    const done = () => showToast(`닉네임 복사됨: ${nick}`);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(nick).then(done).catch(() => showToast('복사 실패', { type: 'error' }));
+    }
   });
 
   // Quit confirm

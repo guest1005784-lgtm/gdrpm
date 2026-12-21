@@ -70,7 +70,13 @@ UI_HTML = r"""<!DOCTYPE html>
     .log:last-child { border-bottom: none; }
     .log .t { color: var(--dim); flex-shrink: 0; }
     .log .lv { flex-shrink: 0; font-weight: 700; width: 44px; }
-    .lv.ERROR { color: var(--red); } .lv.ALERT { color: var(--amber); } .lv.SCHED { color: var(--green); } .lv.INFO { color: var(--ink2); }
+    .lv.ERROR { color: var(--red); } .lv.ALERT { color: var(--amber); } .lv.SCHED { color: var(--green); } .lv.VIP { color: #38bdf8; } .lv.INFO { color: var(--ink2); }
+    .vip-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: #0e0e11; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; }
+    .vip-row:last-child { margin-bottom: 0; }
+    .vip-name { font-size: 13.5px; font-weight: 600; word-break: break-all; }
+    .vip-min { font-size: 12px; color: var(--green); font-weight: 600; margin-left: 6px; font-variant-numeric: tabular-nums; }
+    .active-nick { height: 30px; padding: 0 10px; border-radius: 999px; background: var(--ctrl); color: var(--ink); font-size: 12px; font-weight: 600; }
+    .active-nick.added { opacity: .45; }
     .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #27272a; border: 1px solid var(--line-s); color: var(--ink); padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 500; display: none; z-index: 99; }
     .toast.show { display: block; }
     .auth-box { max-width: 340px; margin: 18vh auto 0; }
@@ -137,6 +143,33 @@ UI_HTML = r"""<!DOCTYPE html>
 
       <section class="card">
         <div class="card-h">
+          <h2>특정 회원 자동 연장 (로그인 시 +60분)</h2>
+          <label class="sw"><input id="ae-en" type="checkbox" /><i></i></label>
+        </div>
+        <div class="row">
+          <div class="lbl"><strong>연장 시 푸시 알림</strong><span>자동 연장 적용되면 알림 발송</span></div>
+          <label class="sw"><input id="ae-notify" type="checkbox" /><i></i></label>
+        </div>
+        <div style="margin-top:10px">
+          <div class="lbl" style="margin-bottom:6px"><strong>현재 이용 중인 회원 (눌러서 바로 등록)</strong></div>
+          <div id="ae-active" class="bays"></div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:10px">
+          <input id="ae-input" type="text" placeholder="회원 닉네임 정확히 입력" style="flex:1;min-width:0" />
+          <select id="ae-min" style="width:84px">
+            <option value="60" selected>+60분</option>
+            <option value="30">+30분</option>
+            <option value="20">+20분</option>
+            <option value="15">+15분</option>
+          </select>
+          <button id="ae-add" class="btn btn-w" style="height:36px">추가</button>
+        </div>
+        <div id="ae-list" style="margin-top:10px"></div>
+        <button id="btn-save-ae" class="btn btn-w btn-full" style="margin-top:12px">자동 연장 설정 저장</button>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
           <h2>자동 배정 스케줄러</h2>
           <label class="sw"><input id="sc-en" type="checkbox" /><i></i></label>
         </div>
@@ -180,6 +213,7 @@ UI_HTML = r"""<!DOCTYPE html>
     let data = null;
     let rules = [];
     let excluded = new Set();
+    let vipList = [];
 
     function toast(msg) {
       const el = $('toast');
@@ -225,6 +259,26 @@ UI_HTML = r"""<!DOCTYPE html>
       `).join('');
     }
 
+    function renderVip() {
+      const lowerSet = new Set(vipList.map((v) => String(v.nickname || '').trim().toLowerCase()));
+      const activeBays = (data.bays || []).filter((b) => b.status === 'in_use' && b.userNickName);
+      $('ae-active').innerHTML = activeBays.length
+        ? activeBays.map((b) => {
+            const added = lowerSet.has(b.userNickName.toLowerCase());
+            return `<button type="button" class="active-nick ${added ? 'added' : ''}" data-add-nick="${b.userNickName.replaceAll('"', '&quot;')}">${b.workName}번 · ${b.userNickName}${added ? ' ✓' : ' +'}</button>`;
+          }).join('')
+        : '<span style="font-size:12px;color:var(--muted)">현재 로그인된 회원 없음</span>';
+
+      $('ae-list').innerHTML = vipList.length
+        ? vipList.map((v, i) => `
+            <div class="vip-row">
+              <div><span class="vip-name">${v.nickname}</span><span class="vip-min">+${v.minutes || 60}분</span></div>
+              <button type="button" class="btn btn-g" data-del-vip="${i}" style="height:28px;padding:0 9px;font-size:11.5px;color:#ff6961">삭제</button>
+            </div>
+          `).join('')
+        : '<span style="font-size:12px;color:var(--muted)">등록된 자동 연장 회원이 없습니다</span>';
+    }
+
     function renderBays() {
       $('bays').innerHTML = (data.bays || []).map((b) => `
         <button type="button" class="bay-pill ${excluded.has(b.workName)?'ex':''}" data-bay="${b.workName}">${b.workName}번</button>
@@ -263,6 +317,11 @@ UI_HTML = r"""<!DOCTYPE html>
 
         rules = JSON.parse(JSON.stringify(c.scheduler.rules || []));
         excluded = new Set((c.scheduler.excludedBays || []).map(String));
+        const ae = c.autoExtend || {};
+        $('ae-en').checked = ae.enabled !== false;
+        $('ae-notify').checked = ae.notifyOnExtend !== false;
+        vipList = JSON.parse(JSON.stringify(ae.nicknames || []));
+        renderVip();
         renderRules();
         renderBays();
 
@@ -329,7 +388,37 @@ UI_HTML = r"""<!DOCTYPE html>
       excluded.has(name) ? excluded.delete(name) : excluded.add(name);
       renderBays();
     };
-    $('btn-save').onclick = async () => {
+    function addVipNick(nick, mins) {
+      const clean = String(nick || '').trim();
+      if (!clean) return;
+      const m = Number(mins) || 60;
+      const idx = vipList.findIndex((v) => String(v.nickname || '').trim().toLowerCase() === clean.toLowerCase());
+      if (idx >= 0) vipList[idx] = { nickname: clean, minutes: m };
+      else vipList.push({ nickname: clean, minutes: m });
+      renderVip();
+    }
+
+    $('ae-add').onclick = () => {
+      const v = $('ae-input').value.trim();
+      if (!v) return;
+      addVipNick(v, $('ae-min').value);
+      $('ae-input').value = '';
+      toast('목록에 추가됨 · 저장을 눌러 적용하세요');
+    };
+    $('ae-active').onclick = (e) => {
+      const btn = e.target.closest('[data-add-nick]');
+      if (!btn) return;
+      addVipNick(btn.dataset.addNick, $('ae-min').value);
+      toast(`${btn.dataset.addNick} 추가됨 · 저장을 눌러 적용하세요`);
+    };
+    $('ae-list').onclick = (e) => {
+      const del = e.target.closest('[data-del-vip]');
+      if (!del) return;
+      vipList.splice(Number(del.dataset.delVip), 1);
+      renderVip();
+    };
+
+    async function saveAllConfig() {
       const mins = $('al-min').value.split(',').map((x) => parseInt(x.trim(), 10)).filter((n) => n > 0 && n <= 120);
       const payload = {
         alerts: {
@@ -338,6 +427,13 @@ UI_HTML = r"""<!DOCTYPE html>
           checkIntervalSec: data.config.alerts.checkIntervalSec || 30,
           notifyOnAssign: $('al-assign').checked,
           notifyOnError: true,
+        },
+        autoExtend: {
+          enabled: $('ae-en').checked,
+          defaultMinutes: 60,
+          maxTotalMinutes: 120,
+          notifyOnExtend: $('ae-notify').checked,
+          nicknames: vipList,
         },
         scheduler: {
           enabled: $('sc-en').checked,
@@ -352,7 +448,10 @@ UI_HTML = r"""<!DOCTYPE html>
         toast('설정 저장 완료');
         load();
       } catch (e) { toast(e.message); }
-    };
+    }
+
+    $('btn-save').onclick = saveAllConfig;
+    $('btn-save-ae').onclick = saveAllConfig;
     $('btn-dry').onclick = async () => {
       try {
         const r = await api('/api/run-scheduler', { method: 'POST', body: JSON.stringify({ dryRun: true, force: true }) });

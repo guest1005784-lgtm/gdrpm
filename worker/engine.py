@@ -22,13 +22,10 @@ def fmt_kst(ts: float | None = None) -> str:
     return dt.strftime("%H:%M:%S")
 
 
-def mask_nick(nick) -> str:
+def display_nick(nick) -> str:
     if not nick:
         return "게스트"
-    s = str(nick).strip()
-    if len(s) <= 2:
-        return f"{s[:1]}*"
-    return f"{s[:-2]}**"
+    return str(nick).strip() or "게스트"
 
 
 def parse_exp_end_sec(machine: dict) -> int:
@@ -214,6 +211,8 @@ class WorkerEngine:
             self.last_error = ""
             self.state["lastAlertRun"] = int(time.time())
 
+        self.check_auto_extend(machines)
+
         alerts_cfg = self.config.get("alerts") or {}
         if not alerts_cfg.get("enabled"):
             self._save_state()
@@ -246,7 +245,7 @@ class WorkerEngine:
                 if remain_min <= t and remain_sec > 0 and t not in already:
                     already.add(t)
                     bay = m.get("workName") or m.get("intWorkName") or m.get("workNo")
-                    nick = mask_nick(m.get("userNickName"))
+                    nick = display_nick(m.get("userNickName"))
                     title = f"{bay}번 타석 · {remain_min}분 남음"
                     body = f"{nick} 님 이용 중 (탭하여 리모콘 열기)"
                     res = self.broadcast_push(title, body, tag=f"bay-{m.get('workNo')}-{t}", work_no=m.get("workNo"))
@@ -263,6 +262,86 @@ class WorkerEngine:
             save_state(self.state)
 
         return {"checked": len(machines), "notified": notified}
+
+    def check_auto_extend(self, machines: list):
+        auto_cfg = self.config.get("autoExtend") or {}
+        if not auto_cfg.get("enabled"):
+            return 0
+        raw_list = auto_cfg.get("nicknames") or []
+        if not raw_list:
+            return 0
+
+        default_min = int(auto_cfg.get("defaultMinutes") or 60)
+        max_total = int(auto_cfg.get("maxTotalMinutes") or 120)
+        targets = {}
+        for item in raw_list:
+            if isinstance(item, str):
+                nk = item.strip()
+                mins = default_min
+            elif isinstance(item, dict):
+                nk = str(item.get("nickname") or "").strip()
+                mins = int(item.get("minutes") or default_min)
+            else:
+                continue
+            if nk:
+                mins = max(5, min(60, (mins // 5) * 5))
+                targets[nk.lower()] = mins
+
+        if not targets:
+            return 0
+
+        now_ts = int(time.time())
+        done_map = dict(self.state.get("extendedAssignIds") or {})
+        extended_count = 0
+        dirty = False
+
+        for m in machines:
+            if not m.get("alive") or int(m.get("assignStatus") or 0) != 2:
+                continue
+            assign_id = str(m.get("assignId") or "")
+            if not assign_id or assign_id == "0" or assign_id in done_map:
+                continue
+            raw_nick = m.get("userNickName")
+            if not raw_nick:
+                continue
+            nick = str(raw_nick).strip()
+            add_min = targets.get(nick.lower())
+            if not add_min:
+                continue
+
+            bay = m.get("workName") or m.get("intWorkName") or m.get("workNo")
+            cur_service = int(m.get("serviceTime") or 0)
+            if max_total > 0 and cur_service >= max_total:
+                done_map[assign_id] = {"nickname": nick, "minutes": 0, "skipped": True, "ts": now_ts}
+                dirty = True
+                self.log("INFO", f"{bay}번 타석 {nick} 님 이미 {cur_service}분 이용 중 (자동 연장 건너뜀)")
+                continue
+
+            try:
+                self.client.add_time(m["workNo"], m["assignId"], add_min)
+                done_map[assign_id] = {"nickname": nick, "minutes": add_min, "ts": now_ts}
+                dirty = True
+                extended_count += 1
+                total_after = cur_service + add_min
+                self.log("VIP", f"{bay}번 타석 · {nick} +{add_min}분 자동 연장 (총 {total_after}분)")
+                if auto_cfg.get("notifyOnExtend", True):
+                    self.broadcast_push(
+                        f"{bay}번 타석 · {nick} +{add_min}분",
+                        f"지정 회원 자동 연장 완료 (총 {total_after}분)",
+                        tag=f"vip-{assign_id}",
+                        work_no=m.get("workNo"),
+                    )
+            except Exception as e:
+                self.log("ERROR", f"{bay}번 타석 {nick} 자동 연장 실패: {e}")
+
+        # Prune records older than 24h
+        pruned = {k: v for k, v in done_map.items() if now_ts - int((v or {}).get("ts") or 0) < 86400}
+        if dirty or len(pruned) != len(done_map):
+            with self._lock:
+                self.state["extendedAssignIds"] = pruned
+                save_state(self.state)
+
+        return extended_count
 
     def run_scheduler(self, force=False, dry_run=False):
         sched = self.config.get("scheduler") or {}
@@ -362,7 +441,15 @@ class WorkerEngine:
                 else:
                     counts["idle"] += 1
                     st_label = "idle"
-            bays.append({"workNo": m.get("workNo"), "workName": str(m.get("workName") or ""), "status": st_label})
+            bays.append(
+                {
+                    "workNo": m.get("workNo"),
+                    "workName": str(m.get("workName") or ""),
+                    "status": st_label,
+                    "userNickName": str(m.get("userNickName")).strip() if m.get("userNickName") else None,
+                    "serviceTime": int(m.get("serviceTime") or 0),
+                }
+            )
 
         rule = matching_schedule_rule(self.config)
         return {

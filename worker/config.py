@@ -16,6 +16,13 @@ DEFAULT_CONFIG = {
         "notifyOnAssign": True,
         "notifyOnError": True,
     },
+    "autoExtend": {
+        "enabled": True,
+        "defaultMinutes": 60,
+        "maxTotalMinutes": 120,
+        "notifyOnExtend": True,
+        "nicknames": [],
+    },
     "scheduler": {
         "enabled": False,
         "intervalMinutes": 10,
@@ -46,6 +53,7 @@ DEFAULT_STATE = {
     "auth": None,
     "subscriptions": [],
     "sentAlerts": {},
+    "extendedAssignIds": {},
     "lastSchedulerRun": 0,
     "lastAlertRun": 0,
 }

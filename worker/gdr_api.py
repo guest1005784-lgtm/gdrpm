@@ -262,3 +262,29 @@ class GdrClient:
             msg = entity.get("resultMessage") or entity.get("message") or data.get("message") or f"배정 오류({rc})"
             raise GdrApiError(str(msg), code=str(rc))
         return entity
+
+    def add_time(self, work_no, assign_id, add_minutes):
+        minutes = int(add_minutes)
+        if minutes == 0 or minutes < -20 or minutes > 60 or minutes % 5 != 0:
+            raise GdrApiError("시간 조정은 -20분 ~ +60분 사이 5분 단위로만 가능합니다.")
+        auth = self.ensure_auth()
+        data = self._authed_request(
+            "/machine/addTime",
+            method="POST",
+            params={
+                "rgnNo": auth["rgnNo"],
+                "workNo": int(work_no),
+                "assignId": int(assign_id),
+                "addTime": minutes,
+            },
+            send_body=True,
+            body=None,
+        )
+        if str(data.get("code")) != "1":
+            raise GdrApiError(data.get("message") or "시간 조정 실패", code=str(data.get("code") or ""))
+        entity = data.get("entity") if isinstance(data.get("entity"), dict) else {}
+        rc = entity.get("resultCode")
+        if rc not in (0, None):
+            msg = entity.get("resultMessage") or entity.get("message") or data.get("message") or f"시간 조정 오류({rc})"
+            raise GdrApiError(str(msg), code=str(rc))
+        return entity
