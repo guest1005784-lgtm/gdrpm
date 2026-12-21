@@ -271,21 +271,25 @@ class WorkerEngine:
         if not raw_list:
             return 0
 
-        default_min = int(auto_cfg.get("defaultMinutes") or 60)
-        max_total = int(auto_cfg.get("maxTotalMinutes") or 120)
+        default_target = int(auto_cfg.get("maxTotalMinutes") or 120)
         targets = {}
         for item in raw_list:
             if isinstance(item, str):
                 nk = item.strip()
-                mins = default_min
+                target_total = default_target
             elif isinstance(item, dict):
                 nk = str(item.get("nickname") or "").strip()
-                mins = int(item.get("minutes") or default_min)
+                if item.get("targetMinutes"):
+                    target_total = int(item["targetMinutes"])
+                elif item.get("minutes"):
+                    target_total = 60 + int(item["minutes"])
+                else:
+                    target_total = default_target
             else:
                 continue
             if nk:
-                mins = max(5, min(60, (mins // 5) * 5))
-                targets[nk.lower()] = mins
+                target_total = max(65, min(180, (target_total // 5) * 5))
+                targets[nk.lower()] = target_total
 
         if not targets:
             return 0
@@ -305,29 +309,41 @@ class WorkerEngine:
             if not raw_nick:
                 continue
             nick = str(raw_nick).strip()
-            add_min = targets.get(nick.lower())
-            if not add_min:
+            target_total = targets.get(nick.lower())
+            if not target_total:
                 continue
 
             bay = m.get("workName") or m.get("intWorkName") or m.get("workNo")
             cur_service = int(m.get("serviceTime") or 0)
-            if max_total > 0 and cur_service >= max_total:
+            needed = ((target_total - cur_service) // 5) * 5
+            if needed <= 0:
                 done_map[assign_id] = {"nickname": nick, "minutes": 0, "skipped": True, "ts": now_ts}
                 dirty = True
-                self.log("INFO", f"{bay}번 타석 {nick} 님 이미 {cur_service}분 이용 중 (자동 연장 건너뜀)")
+                self.log("INFO", f"{bay}번 타석 {nick} 님 이미 {cur_service}분 이용 중 (목표 {target_total}분 도달, 건너뜀)")
                 continue
 
             try:
-                self.client.add_time(m["workNo"], m["assignId"], add_min)
-                done_map[assign_id] = {"nickname": nick, "minutes": add_min, "ts": now_ts}
+                added_total = 0
+                remaining = needed
+                for _ in range(2):
+                    if remaining < 5:
+                        break
+                    chunk = min(60, remaining)
+                    self.client.add_time(m["workNo"], m["assignId"], chunk)
+                    added_total += chunk
+                    remaining -= chunk
+                    if remaining >= 5:
+                        time.sleep(0.3)
+
+                done_map[assign_id] = {"nickname": nick, "minutes": added_total, "target": target_total, "ts": now_ts}
                 dirty = True
                 extended_count += 1
-                total_after = cur_service + add_min
-                self.log("VIP", f"{bay}번 타석 · {nick} +{add_min}분 자동 연장 (총 {total_after}분)")
+                total_after = cur_service + added_total
+                self.log("VIP", f"{bay}번 타석 · {nick} +{added_total}분 자동 맞춤 (총 {total_after}분)")
                 if auto_cfg.get("notifyOnExtend", True):
                     self.broadcast_push(
-                        f"{bay}번 타석 · {nick} +{add_min}분",
-                        f"지정 회원 자동 연장 완료 (총 {total_after}분)",
+                        f"{bay}번 타석 · {nick} +{added_total}분",
+                        f"지정 회원 자동 시간 맞춤 완료 (총 {total_after}분)",
                         tag=f"vip-{assign_id}",
                         work_no=m.get("workNo"),
                     )

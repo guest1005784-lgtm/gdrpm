@@ -143,11 +143,11 @@ UI_HTML = r"""<!DOCTYPE html>
 
       <section class="card">
         <div class="card-h">
-          <h2>특정 회원 자동 연장 (로그인 시 +60분)</h2>
+          <h2>특정 회원 자동 시간 맞춤 (기본 120분)</h2>
           <label class="sw"><input id="ae-en" type="checkbox" /><i></i></label>
         </div>
         <div class="row">
-          <div class="lbl"><strong>연장 시 푸시 알림</strong><span>자동 연장 적용되면 알림 발송</span></div>
+          <div class="lbl"><strong>연장 시 푸시 알림</strong><span>부족한 시간만 채워 목표 시간에 맞춤</span></div>
           <label class="sw"><input id="ae-notify" type="checkbox" /><i></i></label>
         </div>
         <div style="margin-top:10px">
@@ -156,11 +156,11 @@ UI_HTML = r"""<!DOCTYPE html>
         </div>
         <div style="display:flex;gap:6px;margin-top:10px">
           <input id="ae-input" type="text" placeholder="회원 닉네임 정확히 입력" style="flex:1;min-width:0" />
-          <select id="ae-min" style="width:84px">
-            <option value="60" selected>+60분</option>
-            <option value="30">+30분</option>
-            <option value="20">+20분</option>
-            <option value="15">+15분</option>
+          <select id="ae-min" style="width:96px">
+            <option value="120" selected>총 120분</option>
+            <option value="90">총 90분</option>
+            <option value="150">총 150분</option>
+            <option value="180">총 180분</option>
           </select>
           <button id="ae-add" class="btn btn-w" style="height:36px">추가</button>
         </div>
@@ -270,12 +270,15 @@ UI_HTML = r"""<!DOCTYPE html>
         : '<span style="font-size:12px;color:var(--muted)">현재 로그인된 회원 없음</span>';
 
       $('ae-list').innerHTML = vipList.length
-        ? vipList.map((v, i) => `
+        ? vipList.map((v, i) => {
+            const target = v.targetMinutes || (v.minutes ? 60 + Number(v.minutes) : 120);
+            return `
             <div class="vip-row">
-              <div><span class="vip-name">${v.nickname}</span><span class="vip-min">+${v.minutes || 60}분</span></div>
+              <div><span class="vip-name">${v.nickname}</span><span class="vip-min">총 ${target}분 맞춤</span></div>
               <button type="button" class="btn btn-g" data-del-vip="${i}" style="height:28px;padding:0 9px;font-size:11.5px;color:#ff6961">삭제</button>
             </div>
-          `).join('')
+          `;
+          }).join('')
         : '<span style="font-size:12px;color:var(--muted)">등록된 자동 연장 회원이 없습니다</span>';
     }
 
@@ -388,13 +391,13 @@ UI_HTML = r"""<!DOCTYPE html>
       excluded.has(name) ? excluded.delete(name) : excluded.add(name);
       renderBays();
     };
-    function addVipNick(nick, mins) {
+    function addVipNick(nick, targetMins) {
       const clean = String(nick || '').trim();
       if (!clean) return;
-      const m = Number(mins) || 60;
+      const t = Number(targetMins) || 120;
       const idx = vipList.findIndex((v) => String(v.nickname || '').trim().toLowerCase() === clean.toLowerCase());
-      if (idx >= 0) vipList[idx] = { nickname: clean, minutes: m };
-      else vipList.push({ nickname: clean, minutes: m });
+      if (idx >= 0) vipList[idx] = { nickname: clean, targetMinutes: t };
+      else vipList.push({ nickname: clean, targetMinutes: t });
       renderVip();
     }
 
