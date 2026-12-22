@@ -314,6 +314,7 @@ function applyTheme(theme) {
       btn.setAttribute('aria-checked', String(isAct));
     }
   }
+  syncWorkerShortcutUI();
 }
 
 function goToPage(pageIdx, { smooth = true } = {}) {
@@ -915,9 +916,17 @@ function syncSettingsUI() {
 }
 
 function syncWorkerShortcutUI() {
+  if (!els.linkWorkerShortcut || !els.settingWorkerShortcutSub) return;
   const url = (state.prefs.workerUrl || '').trim();
+  const theme = state.prefs.theme === 'light' ? 'light' : 'dark';
   if (url) {
-    els.linkWorkerShortcut.href = url;
+    try {
+      const u = new URL(url);
+      u.searchParams.set('theme', theme);
+      els.linkWorkerShortcut.href = u.toString();
+    } catch {
+      els.linkWorkerShortcut.href = `${url}${url.includes('?') ? '&' : '?'}theme=${theme}`;
+    }
     els.settingWorkerShortcutSub.textContent = url.replace(/^https?:\/\//, '');
   } else {
     els.linkWorkerShortcut.href = '#';
